@@ -2055,7 +2055,8 @@ function renderPacks() {
   const n = albumCount(), inv = tcg.inv || {};
   const lock = (need, pct) => `<div class="lock"><b>🔒</b><span>ab ${need} Spielern im Sammelalbum</span><i style="--lp:${pct}%"></i><span>${n} / ${need}</span></div>`;
   const head = `<div class="pk-head"><div class="pk-seg" role="group" aria-label="Packs oder Boxen"><button type="button" data-sub="packs" aria-pressed="${shSub === "packs"}">🎁 Einzelpacks</button>` +
-    `<button type="button" data-sub="boxes" aria-pressed="${shSub === "boxes"}">📦 Boxen${invN() ? ` <em>${invN()} gratis</em>` : ""}</button></div>` +
+    `<button type="button" data-sub="boxes" aria-pressed="${shSub === "boxes"}">📦 Boxen${invN() ? ` <em>${invN()} gratis</em>` : ""}</button>` +
+    (typeof window.chestShop === "function" ? `<button type="button" data-sub="chests" aria-pressed="${shSub === "chests"}">🧰 Truhen</button>` : "") + `</div>` +
     `<button type="button" class="ho-t" data-ho="1" aria-pressed="${!!tcg.ho}">⚡ Nur Hits zeigen <b>${tcg.ho ? "AN" : "AUS"}</b></button>` +
     `<span class="pk-info">${tcg.ho ? "Beim Öffnen nur Hits groß, der Rest als kleine Übersicht" : "Beim Öffnen jede Karte einzeln umdrehen"}</span></div>`;
   let body;
@@ -2066,6 +2067,7 @@ function renderPacks() {
       `<p>${p.cnt} Karten · ${esc(p.gt)}<br>Odds ${esc(p.od)} · Chance auf Autogramm: ${odds(p)}<br>Ø Inhalt ca. ${eur(p.avg)} – meist weniger, selten viel mehr</p>` +
       `<button type="button" class="buy" id="buy-${p.k}" data-k="${p.k}"${open ? "" : ` aria-disabled="true"`}>${open ? "Kaufen · " + eur(p.price) : `🔒 noch ${p.need - n} Spieler`}</button>` +
       (open ? `<button type="button" class="buy b10" id="buy-t${p.k}" data-k="t${p.k}">10× · ${eur(BOX["t" + p.k].price)} <small>−5 %</small></button>` : "") + `</div>`; }).join("");
+  else if (shSub === "chests" && typeof window.chestShop === "function") body = window.chestShop();
   else body = BOXES.map(b => { const open = n >= b.need, free = inv[b.k] || 0;
     return `<div class="pkc box${open || free ? "" : " locked"}" style="${b.p.st}"><div class="shp-w"><button type="button" class="shb" data-k="${b.k}" tabindex="-1" aria-hidden="true">${boxInner(b)}</button>` +
       (open || free ? "" : lock(b.need, Math.round(n / b.need * 100))) + (free ? `<span class="inv-b">🎁 ${free}× gratis</span>` : "") + `</div>` +

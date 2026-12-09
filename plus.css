@@ -308,3 +308,10 @@ body.xmas-eve::before { content:""; position:fixed; inset:0; z-index:1; pointer-
 .pkc .buy.b10 { margin-top:-2px; padding:7px 10px; font-size:.84rem; color:#fff; background:linear-gradient(135deg,#4da3ff,#1d4fa8); }
 .pkc .buy.b10 small { font-weight:700; color:#bfe0ff; font-size:.72rem; }
 @media (max-height:600px) { .pkc .buy.b10 { padding:5px 8px; font-size:.76rem; } .mi-dup { padding:6px 10px; font-size:.8rem; } }
+/* v9: Truhen im Shop kaufen */
+.pkc.chk { background:radial-gradient(120% 80% at 50% 0%,#2a2350,#101a2f 70%); }
+.pkc.chk h3 { color:#ffe08a; }
+.chest.shopch { width:clamp(120px,70%,170px); height:auto; aspect-ratio:17/15; cursor:default; pointer-events:none; }
+.chest.shopch .ch-i { font-size:clamp(2.4rem,7vh,3.4rem); }
+.chest.shopch .ch-n { font-size:.85rem; }
+.chest.shopch .ch-st { font-size:1rem; gap:2px; }

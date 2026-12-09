@@ -41,9 +41,45 @@ function freezeCheck() {
 /* ================= Glücks-Truhe (statt fester Tagesbonus) ================= */
 const UP = [.55, .45, .35, .25], CH_TAPS = 4;
 const CH_REW = [null, {m:50}, {m:90}, {m:60, p:"rookie"}, {m:120, p:"pro"}, {m:300, star:true}];
+// Gekaufte Truhen: größere Belohnungen auf jeder Stufe (Preis ≈ 90 % des Durchschnittsinhalts)
+const CH_REW_B = [null, {m:1500}, {m:3000}, {m:5000, p:"allpro"}, {m:9000, p:"hof"}, {m:300, star:true}];
+const rewT = () => buyMode() ? CH_REW_B : CH_REW;
+const cashX = () => !buyMode() && mood().k === "cash" ? 2 : 1;
 const CH_N = ["", "Holzkiste", "Silbertruhe", "Goldtruhe", "Platintruhe", "Polarlicht-Truhe"];
-const chest = () => { if (px.chest.d !== TODAY) px.chest = {d:TODAY, s:1, t:0, done:0}; return px.chest; };
-const chestReady = () => tcg.daily !== TODAY && !chest().done;
+const dayChest = () => { if (px.chest.d !== TODAY) px.chest = {d:TODAY, s:1, t:0, done:0}; return px.chest; };
+const dayReady = () => tcg.daily !== TODAY && !dayChest().done;
+// Gekaufte Truhen (Shop): gleiches Antippen wie die tägliche Truhe, beliebig oft
+let chSrc = "day";
+const buyMode = () => chSrc === "buy" && !!px.chB;
+const chest = () => buyMode() ? px.chB : dayChest();
+const chestReady = () => buyMode() ? !px.chB.done : dayReady();
+const CH_SHOP = [
+  {k:"c1", s:1, n:"Glücks-Truhe", price:15900, d:"Startet als Holzkiste ★"},
+  {k:"c3", s:3, n:"Gold-Glücks-Truhe", price:175000, d:"Startet als Goldtruhe ★★★ · jede 3. wird Polarlicht"},
+  {k:"c4", s:4, n:"Platin-Glücks-Truhe", price:349000, d:"Startet als Platintruhe ★★★★ · 2 von 3 werden Polarlicht"}
+];
+const chPrice = o => Math.round(o.price * (X.staffHas && X.staffHas("spar") ? .9 : 1));
+function chestBuy(k) {
+  const o = CH_SHOP.find(x => x.k === k); if (!o) return;
+  if (!myTeam) { toast("Wähle zuerst dein Team. 🏈"); return; }
+  if (px.chB && !px.chB.done) { toast("Öffne zuerst deine gekaufte Truhe. 🎁"); chSrc = "buy"; $("shop").classList.remove("show"); open("chest"); return; }
+  const pr = chPrice(o); if (tcg.money < pr) { toast(`Dafür fehlen noch ${eur(pr - tcg.money)}.`, 3000); return; }
+  tcg.money -= pr; saveTcg(); updMoney();
+  px.chB = {s:o.s, t:0, done:0, k:o.k}; save(); X.inc("chestBuy");
+  S.coin(); haptic(20); chSrc = "buy"; $("shop").classList.remove("show"); open("chest");
+}
+window.chestShop = function () {
+  const pend = px.chB && !px.chB.done;
+  return `<div class="pkc chk"><div class="shp-w"><div class="chest s1 shopch"><span class="ch-i">🎁</span><span class="ch-n">Tägliche Truhe</span></div></div>` +
+    `<h3>Tägliche Truhe</h3><p>Jeden Tag gratis · 4-mal tippen, jeder Tipper kann die Truhe aufwerten · bei 5 ★ ein 5-Sterne-Spieler 1/1</p>` +
+    `<button type="button" class="buy${dayReady() ? " free" : ""}" data-ck="day"${dayReady() ? "" : ` aria-disabled="true"`}>${dayReady() ? "🎁 Gratis öffnen" : "✔ morgen wieder"}</button></div>` +
+    CH_SHOP.map(o => `<div class="pkc chk"><div class="shp-w"><div class="chest s${o.s} shopch"><span class="ch-i">🎁</span><span class="ch-n">${esc(CH_N[o.s])}</span>` +
+      `<span class="ch-st">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= o.s ? "on" : ""}">★</i>`).join("")}</span></div></div>` +
+      `<h3>${esc(o.n)}</h3><p>${esc(o.d)} · 4 Tipper zum Aufwerten<br>${o.s <= 2 ? "★★ 3.000 € · " : ""}★★★ 5.000 € + All-Pro-Pack · ★★★★ 9.000 € + HoF-Pack<br>★★★★★ 🌟 5-Sterne-Spieler als Einzelstück 1/1</p>` +
+      `<button type="button" class="buy" data-ck="${o.k}" id="buy-${o.k}">${pend ? "🎁 Erst offene Truhe öffnen" : "Kaufen · " + eur(chPrice(o))}</button></div>`).join("");
+};
+addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ck]"); if (!b) return;
+  if (b.dataset.ck === "day") { if (!dayReady()) return; chSrc = "day"; $("shop").classList.remove("show"); open("chest"); } else chestBuy(b.dataset.ck); });
 function chestTap() {
   const c = chest(); if (c.done || c.t >= CH_TAPS) return;
   c.t++;
@@ -53,15 +89,16 @@ function chestTap() {
   const b = dlg.querySelector(".chest"); if (b) { b.classList.add(up ? "up" : "no"); }
 }
 function chestOpen() {
-  const c = chest(); if (c.done || c.t < CH_TAPS || tcg.daily === TODAY) return;
-  c.done = 1; tcg.daily = TODAY; save(); saveTcg();
-  const r = CH_REW[c.s], m = r.m * (mood().k === "cash" ? 2 : 1);
+  const bought = buyMode(), c = chest(); if (c.done || c.t < CH_TAPS || (!bought && tcg.daily === TODAY)) return;
+  c.done = 1; if (!bought) tcg.daily = TODAY; save(); saveTcg();
+  const r = rewT()[c.s], m = r.m * cashX();
   tcg.money += m; saveTcg(); updMoney();
   X.inc("chest"); if (c.s === 5) X.inc("chest5"); X.addXP(20 + c.s * 5, "Glücks-Truhe");
   toast(`${"★".repeat(c.s)} ${CH_N[c.s]}: +${eur(m)}${r.p ? " und ein " + PACK[r.p].n + (r.hit ? " mit Hit-Garantie" : "") : r.star ? " und ein 5-Sterne-Spieler 1/1!" : ""}`, 3200);
   if (c.s >= 4 && !reduceMotion) rain(["⭐", "✨", "🎁"], 24, false);
-  if (r.p) setTimeout(() => X.openFreePack(r.p, `${CH_N[c.s]}: ${PACK[r.p].n}`, {hit:r.hit, back:() => open("home")}), 900);
+  if (r.p) setTimeout(() => X.openFreePack(r.p, `${CH_N[c.s]}: ${PACK[r.p].n}`, {hit:r.hit, back:() => bought ? reShop() : open("home")}), 900);
   else if (r.star) { const sc = starCard(); render("chest"); setTimeout(() => { X.closeAll(); X.walkout(sc, () => { zoomCard(sc); }); }, 900); }
+  else if (bought) render("chest");
   else render("home");
   Q.updDock();
 }
@@ -74,9 +111,11 @@ function starCard() {
   if (!reduceMotion) rain(["🌟", "✨", "👑"], 40, false); S.fanfare(); haptic([40, 60, 40, 60, 120]);
   return c;
 }
-addEventListener("click", e => { if (e.target.closest && e.target.closest("#shDaily")) { e.stopImmediatePropagation(); e.preventDefault(); $("shop").classList.remove("show"); open("chest"); } }, true);
+function reShop() { X.closeAll(); openShop(); shSub = "chests"; setTab("Packs"); }
+addEventListener("click", e => { if (e.target.closest && e.target.closest("#shDaily")) { e.stopImmediatePropagation(); e.preventDefault(); $("shop").classList.remove("show"); chSrc = "day"; open("chest"); } }, true);
 const _updMoney = updMoney;
-updMoney = function () { const r = _updMoney.apply(this, arguments); const d = $("shDaily"); if (d && chestReady()) d.textContent = "🎁 Glücks-Truhe öffnen"; return r; };
+updMoney = function () { const r = _updMoney.apply(this, arguments); const d = $("shDaily"); if (d && dayReady()) d.textContent = "🎁 Glücks-Truhe öffnen";
+  CH_SHOP.forEach(o => { const b = $("buy-" + o.k); if (b) b.classList.toggle("poor", tcg.money < chPrice(o)); }); return r; };
 
 /* ================= Wunder-Wahl ================= */
 const wpN = () => 5 + (mood().k === "elf" ? 1 : 0) + (X.staffHas && X.staffHas("scout") ? 1 : 0);
@@ -251,7 +290,7 @@ async function shareDay() {
 /* ================= Kacheln der Startseite ================= */
 // Andere Module hängen eigene Kacheln an: {k, ord, ico, n, show, st:() => {t, r(eady)}, open}
 const TILES = X.heuteTiles; TILES.unshift(
-  {k:"chest", ord:1, ico:"🎁", n:"Glücks-Truhe", st:() => chestReady() ? {t:chest().t ? `${"★".repeat(chest().s)} · ${CH_TAPS - chest().t} Tipper übrig` : "bereit", r:1} : {t:`✔ ${"★".repeat(chest().s)} – morgen wieder`}},
+  {k:"chest", ord:1, ico:"🎁", n:"Glücks-Truhe", st:() => dayReady() ? {t:dayChest().t ? `${"★".repeat(dayChest().s)} · ${CH_TAPS - dayChest().t} Tipper übrig` : "bereit", r:1} : {t:`✔ ${"★".repeat(dayChest().s)} – morgen wieder`}},
   {k:"wonder", ord:2, ico:"🃏", n:"Wunder-Wahl", st:() => wp().ph === "done" ? {t:"✔ morgen wieder"} : {t:wp().ph ? "wähle eine Karte!" : wpN() + " Karten warten", r:1}},
   {k:"quiz", ord:3, ico:"🧩", n:"Tagesrätsel", st:() => qz().done ? {t:qz().win ? `✔ gelöst in ${qz().win}/6` : "✖ nicht gelöst"} : {t:qz().g.length ? `${6 - qz().g.length} Versuche übrig` : "Wer ist der Star?", r:1}},
   {k:"ms", ord:6, ico:"🎀", n:"Meilensteine", st:() => msReady().length ? {t:msReady().length + " Geschenk bereit", r:1} : {t:`${revealed().length} Türchen · nächstes bei ${(MS.find(([n]) => !px.ms[n]) || [24])[0]}`}},
@@ -278,15 +317,16 @@ function render(v) {
       `<div class="grow" style="justify-content:center;margin-top:12px"><button type="button" class="gcta gold" data-a="share">📤 Tagesbilanz teilen</button></div>` +
       `<p class="legal" style="text-align:center;margin-top:10px">Joker: alle 7 Tage in Folge gibt es einen (max. 2). Er rettet automatisch bis zu zwei vergessene Tage.</p>`);
   } else if (cur === "chest") {
-    const c = chest(), ready = chestReady(), rw = CH_REW[c.s];
-    X.view(dlg, back + `<h2>🎁 Glücks-Truhe</h2><p class="gsub">Jeden Tag: 4-mal tippen – jeder Tipper kann die Truhe aufwerten.</p>` +
+    const c = chest(), ready = chestReady(), RW = rewT(), rw = RW[c.s];
+    const bm = buyMode();
+    X.view(dlg, (bm ? `<button type="button" class="hback" data-a="toShop">‹ Shop</button>` : back) + `<h2>🎁 ${bm ? "Gekaufte Glücks-Truhe" : "Glücks-Truhe"}</h2><p class="gsub">${bm ? "4-mal tippen" : "Jeden Tag: 4-mal tippen"} – jeder Tipper kann die Truhe aufwerten.</p>` +
       `<div class="chwrap"><button type="button" class="chest s${c.s}" data-a="tap"${ready && c.t < CH_TAPS ? "" : " disabled"} aria-label="Truhe antippen"><span class="ch-i">🎁</span><span class="ch-n">${esc(CH_N[c.s])}</span></button>` +
       `<div class="ch-st" aria-label="${c.s} von 5 Sternen">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= c.s ? "on" : ""}">★</i>`).join("")}</div>` +
       `<div class="ch-taps">${Array.from({length:CH_TAPS}, (_, i) => `<i class="${i < c.t ? "u" : ""}"></i>`).join("")}</div>` +
-      `<p class="ch-rw">Inhalt jetzt: <b>${eur(rw.m * (m.k === "cash" ? 2 : 1))}</b>${rw.p ? ` + <b>${esc(PACK[rw.p].n)}</b>${rw.hit ? " mit Hit-Garantie" : ""}` : rw.star ? " + <b>🌟 5-Sterne-Spieler 1/1</b>" : ""}</p>` +
-      (!ready ? `<p class="gmsg">✔ Heute schon geöffnet – morgen wartet eine neue Truhe.</p>` : c.t < CH_TAPS ? `<p class="ch-h">👆 Truhe antippen (${CH_TAPS - c.t} übrig)${c.s < 5 ? ` · Chance auf den nächsten Stern: ${Math.round((UP[c.s - 1] + (m.k === "luck" ? .12 : 0) + (X.staffHas && X.staffHas("scout") ? .05 : 0)) * 100)} %` : ""}</p>`
+      `<p class="ch-rw">Inhalt jetzt: <b>${eur(rw.m * cashX())}</b>${rw.p ? ` + <b>${esc(PACK[rw.p].n)}</b>${rw.hit ? " mit Hit-Garantie" : ""}` : rw.star ? " + <b>🌟 5-Sterne-Spieler 1/1</b>" : ""}</p>` +
+      (!ready ? (bm ? `<p class="gmsg">✔ Truhe geöffnet!</p><button type="button" class="gcta gold" data-a="toShop">🛒 Noch eine Truhe kaufen</button>` : `<p class="gmsg">✔ Heute schon geöffnet – morgen wartet eine neue Truhe.</p><button type="button" class="gcta dark" data-a="toShop">🛒 Truhe im Shop kaufen</button>`) : c.t < CH_TAPS ? `<p class="ch-h">👆 Truhe antippen (${CH_TAPS - c.t} übrig)${c.s < 5 ? ` · Chance auf den nächsten Stern: ${Math.round((UP[c.s - 1] + (m.k === "luck" ? .12 : 0) + (X.staffHas && X.staffHas("scout") ? .05 : 0)) * 100)} %` : ""}</p>`
         : `<button type="button" class="gcta gold" data-a="copen">🎁 Truhe öffnen</button>`) + `</div>` +
-      `<div class="gsec"><h3>Stufen</h3><p>${[1, 2, 3, 4, 5].map(i => `${"★".repeat(i)} ${esc(CH_N[i])}: ${eur(CH_REW[i].m)}${CH_REW[i].p ? " + " + esc(PACK[CH_REW[i].p].n) + (CH_REW[i].hit ? " (Hit)" : "") : CH_REW[i].star ? " + 🌟 5-Sterne-Spieler als Einzelstück 1/1 (18 % Autogramm, 18 % Relic)" : ""}`).join("<br>")}</p></div>`);
+      `<div class="gsec"><h3>Stufen</h3><p>${[1, 2, 3, 4, 5].map(i => `${"★".repeat(i)} ${esc(CH_N[i])}: ${eur(RW[i].m)}${RW[i].p ? " + " + esc(PACK[RW[i].p].n) + (RW[i].hit ? " (Hit)" : "") : RW[i].star ? " + 🌟 5-Sterne-Spieler als Einzelstück 1/1 (18 % Autogramm, 18 % Relic)" : ""}`).join("<br>")}</p></div>`);
   } else if (cur === "wonder") {
     const w = wp();
     let inner;
@@ -356,10 +396,12 @@ X.heuteRender = render;
 dlg.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || b.hasAttribute("data-close")) return;
   const d = b.dataset;
+  if (d.v || d.t) chSrc = "day";
   if (d.v) render(d.v);
   else if (d.t) { const t = TILES.find(x => x.k === d.t); if (t && t.open) t.open(); else render(d.t); }
   else if (d.a === "tap") chestTap();
   else if (d.a === "copen") chestOpen();
+  else if (d.a === "toShop") reShop();
   else if (d.a === "wstart") wpStart();
   else if (d.w !== undefined) wpPick(+d.w);
   else if (d.g) qzGuess(d.g);
