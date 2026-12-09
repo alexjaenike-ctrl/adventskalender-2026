@@ -744,6 +744,7 @@
   .stage { bottom: calc(var(--ftH,0px) + env(safe-area-inset-bottom)); }
   .goal { bottom: calc(var(--ftH,0px) + 2px + env(safe-area-inset-bottom)); left: calc(10px + env(safe-area-inset-left)); }
   .toast { bottom: calc(24px + env(safe-area-inset-bottom)); }
+  @media (max-width:600px) { .toast { bottom:auto; top: calc(10px + env(safe-area-inset-top)); } }
   button { touch-action: manipulation; }
 </style>
 </head>
