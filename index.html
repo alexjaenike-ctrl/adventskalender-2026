@@ -743,11 +743,12 @@
   /* ===== App-Modus: Notch / Home-Leiste freihalten, Touch-Feinschliff ===== */
   html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; background:#050b18; }
   body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overscroll-behavior: none; }
-  .zoom, .picker, .overlay, .tcg { top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); right: env(safe-area-inset-right); }
+  /* Fenster decken den ganzen Bildschirm ab, der Inhalt bleibt aus Notch und Home-Leiste heraus (Rand ist durchsichtig, der Hintergrund läuft darunter) */
+  .zoom, .picker, .overlay, .tcg { border-style:solid; border-color:transparent; border-width:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   .stage { bottom: calc(var(--ftH,0px) + env(safe-area-inset-bottom)); }
   .goal { bottom: calc(var(--ftH,0px) + 2px + env(safe-area-inset-bottom)); left: calc(10px + env(safe-area-inset-left)); }
   .toast { bottom: calc(24px + env(safe-area-inset-bottom)); }
-  @media (max-width:600px) { .toast { bottom:auto; top: calc(10px + env(safe-area-inset-top)); } }
+  @media (max-width:600px), (max-height:500px) { .toast { bottom:auto; top: calc(10px + env(safe-area-inset-top)); } }
   button { touch-action: manipulation; }
 </style>
 <link rel="stylesheet" href="game.css">
@@ -2828,6 +2829,12 @@ function mgLoop(ts) {
 let mgCrowd = null;
 // Maßstab in Pixel je Yard: ganze Feldbreite auf schmalen Schirmen, sonst etwa 46 Yards hoch sichtbar
 const mgScale = (W, H) => Math.max(H / (FW + 8), Math.min(W / 58, H / 46));
+const mgPortrait = (W, H) => H > W * 1.15;
+let mgRot = false;
+// Schrift bleibt beim gedrehten Feld aufrecht lesbar
+{ const ft = mgCtx.fillText.bind(mgCtx), st = mgCtx.strokeText.bind(mgCtx);
+  const up = f => function (t, x, y, m) { if (!mgRot) return m === undefined ? f(t, x, y) : f(t, x, y, m); this.save(); this.translate(x, y); this.rotate(Math.PI / 2); if (m === undefined) f(t, 0, 0); else f(t, 0, 0, m); this.restore(); };
+  mgCtx.fillText = up(ft); mgCtx.strokeText = up(st); }
 function mgCrowdPat() {
   const c = document.createElement("canvas"); c.width = 240; c.height = 120; const x = c.getContext("2d");
   x.fillStyle = "#0b1426"; x.fillRect(0, 0, 240, 120);
@@ -2837,9 +2844,11 @@ function mgCrowdPat() {
 }
 function mgDraw() {
   const g = GM; if (!g) return;
-  const box = $("mgBox"), W = box.clientWidth, H = box.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
-  if (mgCv.width !== Math.round(W * dpr) || mgCv.height !== Math.round(H * dpr)) { mgCv.width = Math.round(W * dpr); mgCv.height = Math.round(H * dpr); }
-  const X = mgCtx; X.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const box = $("mgBox"), BW = box.clientWidth, BH = box.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  // Hochkant: Feld um 90° drehen, gespielt wird von unten nach oben (W/H sind dann die gedrehten Maße)
+  const ROT = mgPortrait(BW, BH), W = ROT ? BH : BW, H = ROT ? BW : BH; mgRot = ROT;
+  if (mgCv.width !== Math.round(BW * dpr) || mgCv.height !== Math.round(BH * dpr)) { mgCv.width = Math.round(BW * dpr); mgCv.height = Math.round(BH * dpr); }
+  const X = mgCtx; if (ROT) X.setTransform(0, -dpr, dpr, 0, 0, BH * dpr); else X.setTransform(dpr, 0, 0, dpr, 0, 0);
   const sc = mgScale(W, H);
   // Kamera folgt dem Ball
   let fx = g.los + 9, fy = FC;
@@ -3159,8 +3168,9 @@ $("mgJuke").addEventListener("click", mgJuke);
 $("mgTO").addEventListener("click", mgTimeout);
 // Touch und Maus: Snap, Empfänger antippen, Läufer mit dem Finger steuern
 function mgField(e) {
-  const r = mgCv.getBoundingClientRect(), W = r.width, H = r.height, sc = mgScale(W, H);
-  return {x:GM.cam.x + (e.clientX - r.left - W / 2) / sc, y:GM.cam.y + (e.clientY - r.top - H / 2) / sc};
+  const r = mgCv.getBoundingClientRect(), rot = mgPortrait(r.width, r.height), W = rot ? r.height : r.width, H = rot ? r.width : r.height, sc = mgScale(W, H);
+  const u = rot ? r.height - (e.clientY - r.top) : e.clientX - r.left, v = rot ? e.clientX - r.left : e.clientY - r.top;
+  return {x:GM.cam.x + (u - W / 2) / sc, y:GM.cam.y + (v - H / 2) / sc};
 }
 mgCv.addEventListener("pointerdown", e => {
   if (!GM) return;
