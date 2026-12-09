@@ -855,7 +855,7 @@
         <li>❤️ <b>Dein Team:</b> Seine Karten kommen deutlich häufiger (etwa jede 6. Karte) und sind 50 % mehr wert.</li>
         <li>🎄 <b>Advents-Edition:</b> Hinter den Türchen gibt es nur Stars (★4 und ★5, an Türchen 24 nur ★5) mit eigenen Wintermotiven. Die Karten gibt es nur im Kalender, und sie sind etwas stärker.</li>
         <li>🧪 <b>Team-Chemie:</b> Stehen im Minispiel mehrere Spieler eines Teams in deiner Aufstellung, werden sie stärker: ab 3 Spielern +2, ab 5 Spielern +4, ab 8 Spielern +6 OVR.</li>
-        <li>🏆 <b>Liga:</b> Im Minispiel spielst du Saisons mit 7 Spieltagen, von der Kreisliga bis zur Hall of Fame. Die besten 2 steigen auf, der Letzte steigt ab. Höchstens 5 Ligaspiele pro Tag.</li>
+        <li>🏆 <b>Liga:</b> Im Minispiel spielst du Saisons mit 7 Spieltagen, von der Kreisliga bis zur Hall of Fame. Die besten 2 steigen auf, der Letzte steigt ab. Ligaspiele ohne Tageslimit – einzelne Spiele oder die ganze Saison lassen sich auch simulieren.</li>
         <li>🏈 <b>Spielstärke (OVR):</b> Fiktiver Wert von 40 bis 99, angelehnt an die Madden-Skala, berechnet aus Stufe, Position und Kartenart. Keine echten Spielerwerte.</li>
       </ul>
       Alle Werte sind erfundene Spielwerte, die Autogramme sind nachgestellt. Die Wahl gilt, sobald du das erste Türchen öffnest. Bis dahin kannst du noch wechseln.<br>
@@ -3028,7 +3028,7 @@ function mgPanel() {
   const P = $("mgPanel"), m = GM ? GM.mode : "start";
   P.className = "mg-panel"; P.hidden = false;
   if (m === "start") {
-    const g = tcg.lg, L = lgL(), foe = lgFoe(), left = lgToday(), tab = lgTable(), top = g.d === LIGEN.length - 1;
+    const g = tcg.lg, L = lgL(), foe = lgFoe(), tab = lgTable(), top = g.d === LIGEN.length - 1;
     const zone = i => (i < 2 && !top) || (i === 0 && top) ? "up" : i === 7 && g.d > 0 ? "down" : "";
     const nxt = LIGEN[g.d + 1], diff = GM.rt.all - foe.o;
     P.innerHTML = `<div class="mg-card mg-liga"><h2 id="mgTitle">${L.ico} ${esc(L.n)}</h2>` +
@@ -3043,9 +3043,9 @@ function mgPanel() {
       `<div class="mg-pay">💶 Ligaspiel: First Down ${eur(MG_PAY.fd * L.f)} · Touchdown ${eur(MG_PAY.td * L.f)} · Field Goal ${eur(MG_PAY.fg * L.f)} · Big Play ${eur(MG_PAY.big * L.f)} · Sieg ${eur(MG_PAY.win * L.f)} · Serie bis ×2 · höchstens ${eur(L.cap)} je Spiel · Freundschaftsspiel ohne Geld und ohne Tabelle</div>` +
       `<div class="mg-keys">Spielzug <kbd>1</kbd>–<kbd>5</kbd> · Snap <kbd>Leertaste</kbd> · Pass: Empfänger antippen oder Nummer (grün = frei) · Laufen: Pfeiltasten oder Finger · Juke <kbd>Leertaste</kbd> · Selbst laufen <kbd>R</kbd> · Auszeit <kbd>T</kbd> · Pause <kbd>Esc</kbd><br>` +
       `🧠 Die Defense lernt mit: Wer denselben Spielzug wiederholt, wird enger gedeckt. Aufgeben zählt als Niederlage.</div>` +
-      `<div class="mg-btns"><button type="button" class="op-b cta2" data-a="go"${left > 0 ? "" : " disabled"}>🏈 Ligaspiel <small>(${left}/${LG_DAY_MAX} heute)</small></button>` +
+      `<div class="mg-btns"><button type="button" class="op-b cta2" data-a="go">🏈 Ligaspiel <small>(Spieltag ${g.md + 1}/${LG_GAMES})</small></button>` +
       `<button type="button" class="op-b" data-a="train">🎯 Freundschaftsspiel</button><button type="button" class="op-b" data-a="close">Zurück</button></div>` +
-      (left > 0 ? "" : `<p class="lg-lim">Für heute sind alle ${LG_DAY_MAX} Ligaspiele gespielt. Morgen geht die Saison weiter – Freundschaftsspiele gehen immer.</p>`) + `</div>`;
+      `</div>`;
   } else if (m === "call") {
     P.className = "mg-panel call";
     const fg = mgFgOk(), d = Math.round(100 - GM.los + 17);
@@ -3103,7 +3103,7 @@ $("mgPanel").addEventListener("click", e => {
   if (b.dataset.s) { GM.pick = b.dataset.s; GM.pg = 0; GM.mode = "pick"; mgPanel(); return; }
   if (b.dataset.c) { const sl = GM.pick; mgAssign(sl, b.dataset.c); mgPanel(); setTimeout(() => { const x = document.querySelector(`#mgPanel [data-s="${sl}"]`); if (x) x.focus({preventScroll:true}); }, 0); return; }
   const a = b.dataset.a;
-  if (a === "go") { if (lgToday() <= 0 || !lgFoe()) return; mgNew("liga"); tcg.lg.pend = {md:tcg.lg.md}; saveTcg(); mgCtl(); $("mgCom").textContent = ""; mgCom(`Ligaspiel gegen ${GM.foe.n}! ${GM.home}:${GM.away}, 2:00 auf der Uhr – wähl deinen ersten Spielzug.`); }
+  if (a === "go") { if (!lgFoe()) return; mgNew("liga"); tcg.lg.pend = {md:tcg.lg.md}; saveTcg(); mgCtl(); $("mgCom").textContent = ""; mgCom(`Ligaspiel gegen ${GM.foe.n}! ${GM.home}:${GM.away}, 2:00 auf der Uhr – wähl deinen ersten Spielzug.`); }
   else if (a === "train") { mgNew("train"); mgCtl(); $("mgCom").textContent = ""; mgCom(`Freundschaftsspiel gegen ${GM.foe.n} – ohne Geld und ohne Tabelle. Wähl deinen ersten Spielzug.`); }
   else if (a === "box") { const k = b.dataset.b; closeMg(); openShop(); shSub = "boxes"; setTab("Packs"); buy(k, true); }
   else if (a === "resume") { GM.mode = GM.prevMode; mgPanel(); mgCtl(); }

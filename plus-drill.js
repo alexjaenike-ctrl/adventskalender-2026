@@ -196,6 +196,8 @@ mgPanel = function () {
     const h = `<div class="mg-jk"><span>🧝 Wichtel-Joker für Saison ${tcg.lg.s}:</span>${j ? `<b>${j.ico} ${esc(j.n)}</b><small>${esc(j.d)}</small>` :
       JOKER.map(x => `<button type="button" class="op-b" data-x="jk" data-k="${x.k}" title="${esc(x.d)}">${x.ico} ${esc(x.n)}</button>`).join("") + `<small>Einmal je Saison wählen – gilt in allen Spielen.</small>`}</div>`;
     if (row) row.insertAdjacentHTML("afterend", h);
+    const bt = P.querySelector('.mg-btns [data-a="go"]');
+    if (bt && lgFoe()) bt.insertAdjacentHTML("afterend", `<button type="button" class="op-b" data-x="sim1" title="Ergebnis aus Team-Stärke und Zufall">⏭ Spiel simulieren</button><button type="button" class="op-b" data-x="simAll" title="Alle übrigen Spieltage dieser Saison">⏩ Saison simulieren <small>(${LG_GAMES - tcg.lg.md} Spiele)</small></button>`);
   } else if (m === "call") {
     const ch = P.querySelector(".mg-ch");
     if (ch && g.kind === "liga" && !g.snapX && g.clock > 20) ch.insertAdjacentHTML("beforeend", `<button type="button" class="mg-snapx" data-x="snap" title="Sieg: Spielgeld ×2 · Niederlage: halbes Spielgeld weg">⚡ Snap ×2</button>`);
@@ -260,7 +262,41 @@ $("mgPanel").addEventListener("click", e => {
   else if (k === "szAgain") szStart();
   else if (k === "keep") draftKeep(+b.dataset.i);
   else if (k === "ghSend") ghSend(g);
+  else if (k === "sim1" || k === "simAll") simLeague(k === "simAll");
 });
+
+/* ================= Liga: Spiele und Saison simulieren ================= */
+// Ergebnis aus Team-OVR gegen Gegner-OVR mit Zufall. Spielgeld: Sieg 30 %, Remis 12 % des Liga-Limits; Saisonprämie wie gespielt.
+function simOne() {
+  const foe = lgFoe(); if (!foe) return null;
+  const L = lgL(), my = teamRatings(lineup()).all, pw = 1 / (1 + Math.pow(10, (foe.o - my) / 14)), x = rnd();
+  let a = 20 + Math.floor(rnd() * 3) * 3, h;
+  if (x < .05) h = a; else if (x < .05 + .95 * pw) h = a + 1 + Math.floor(rnd() * 14); else { h = Math.max(L.lead > 0 ? 20 - L.lead : 17, a - 1 - Math.floor(rnd() * 14)); if (h >= a) h = a - 1; }
+  const res = lgResult(h, a, false); if (!res) return null;
+  const pay = Math.round(L.cap * (res.res === "w" ? .3 : res.res === "t" ? .12 : 0));
+  if (pay) { tcg.money += pay; saveTcg(); }
+  return Object.assign(res, {pay, foeK:foe.k, L});
+}
+function simLeague(all) {
+  if (!GM || GM.mode !== "start" || !lgFoe()) return;
+  const out = [];
+  do { const r = simOne(); if (!r) break; out.push(r); if (r.season) break; } while (all);
+  if (!out.length) return;
+  updMoney(); S[out.some(r => r.res === "w") ? "chime" : "thud"](1); haptic(20);
+  const ss = out[out.length - 1].season, sum = out.reduce((s, r) => s + r.pay, 0), me = TEAM[myTeam] || {k:"DU"};
+  const P = $("mgPanel");
+  P.className = "mg-panel"; P.hidden = false;
+  P.innerHTML = `<div class="mg-card"><h2 id="mgTitle">⏭ ${out.length === 1 ? "Spiel simuliert" : out.length + " Spiele simuliert"}</h2>` +
+    `<div class="sim-list">${out.map(r => `<div class="sim-r ${r.res}"><span>Spieltag ${r.md}</span><b>${esc(me.k)} ${r.home} : ${r.away} ${esc(r.foeK)}</b><em>${r.res === "w" ? "Sieg" : r.res === "t" ? "Remis" : "Niederlage"}${r.pay ? " · +" + esc(eur(r.pay)) : ""}</em></div>`).join("")}</div>` +
+    `<p>Spielgeld aus den simulierten Spielen: <b>+${esc(eur(sum))}</b> (fiktiv). Selbst spielen bringt mehr – und Zähler für Evolutionen und Winterpass.</p>` +
+    (ss ? `<div class="lg-season ${ss.move > 0 || ss.champ ? "up" : ss.move < 0 ? "down" : ""}"><b>${ss.champ ? `👑 Meister der ${esc(LIGEN[ss.d0].n)}!` : ss.move > 0 ? `🎉 Aufstieg in die ${esc(LIGEN[ss.d0 + 1].n)}!` : ss.move < 0 ? `😬 Abstieg in die ${esc(LIGEN[ss.d0 - 1].n)}` : "Saison beendet"}</b>` +
+      `<span>Platz ${ss.pl} von 8 in der ${esc(LIGEN[ss.d0].n)} · Saisonprämie +${esc(eur(ss.pay))}${ss.box ? ` · 📦 ${esc(BOX[ss.box].n)} gratis` : ""}</span></div>` : "") +
+    `<div class="mg-btns">${ss && ss.box ? `<button type="button" class="op-b cta2" data-a="box" data-b="${ss.box}">📦 Box jetzt öffnen</button>` : ""}` +
+    `<button type="button" class="op-b${ss && ss.box ? "" : " cta2"}" data-a="menu">📋 Zur Tabelle</button><button type="button" class="op-b" data-a="close">Schließen</button></div></div>`;
+  if (ss && (ss.move > 0 || ss.champ)) { mgConfetti(220); if (!reduceMotion) rain(["🏆", "🎉", "⭐", "🏈"], 36, true); }
+  setTimeout(() => { const b = P.querySelector(".cta2"); if (b) b.focus({preventScroll:true}); }, 0);
+  try { Q.updDock(); } catch (e) {}
+}
 
 /* ================= Spielende: Snap, Laune, Zähler, Belohnungen ================= */
 const _mgEnd = mgEnd;
