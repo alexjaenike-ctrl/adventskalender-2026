@@ -113,7 +113,7 @@ if (splash) {
     if (splash.classList.contains("out")) return;
     S.init(); startTilt(); haptic(20);
     setTimeout(() => { S.whoosh(); S.cheer(1.6); }, 30);
-    splash.classList.add("out"); setTimeout(() => { splash.remove(); afterStart(); }, 560);
+    splash.classList.add("out"); setTimeout(() => { splash.remove(); const X = window.X26; if (X && X.intro) X.intro(afterStart); else afterStart(); }, 560);
   };
   splash.addEventListener("click", start);
   splash.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); start(); } });
@@ -471,7 +471,9 @@ function renderMenu() {
 }
 function myStats() {
   const s = stats(), best = Object.values(ownedMap()).sort((a, b) => b.val - a.val)[0];
-  return {nk:app.nick || "", t:myTeam || "", v:Math.round(s.allV), cv:Math.round(s.calV), a:s.album, h:s.hits, r:s.rv, ac:achDone(), st:s.st, pw:teamPower(), b:best ? {n:best.nm, k:VAR[best.v].n, v:Math.round(best.val)} : null};
+  const o = {nk:app.nick || "", t:myTeam || "", v:Math.round(s.allV), cv:Math.round(s.calV), a:s.album, h:s.hits, r:s.rv, ac:achDone(), st:s.st, pw:teamPower(), b:best ? {n:best.nm, k:VAR[best.v].n, v:Math.round(best.val)} : null};
+  const X = window.X26; if (X && X.vsExtra) Object.assign(o, X.vsExtra());
+  return o;
 }
 const vsDlg = makeDlg("vsDlg", "Vergleich");
 function showVs(code) {
@@ -485,7 +487,7 @@ function showVs(code) {
   const bt = x => x && x.n ? `${esc(String(x.n).slice(0, 40))}<br><small>${esc(String(x.k || "").slice(0, 30))} · ${esc(short(num(x.v)))}</small>` : "–";
   body(vsDlg).innerHTML = `<h2>🤝 Duell</h2><p class="gsub">${mw > fw ? "🏆 Du liegst vorne!" : fw > mw ? `🔥 ${fn} liegt vorne – hol auf!` : "⚖️ Unentschieden!"} (${mw} : ${fw})</p>` +
     `<div class="gsec" style="overflow-x:auto"><table class="vs"><thead><tr><th></th><th>Du</th><th>${fn}</th></tr></thead><tbody><tr><td>Team</td><td>${esc(TEAM[myTeam] ? TEAM[myTeam].n : "–")}</td><td>${esc(ft)}</td></tr>${tr}` +
-    `<tr><td>Beste Karte</td><td>${bt(me.b)}</td><td>${bt(o.b)}</td></tr></tbody></table></div><p class="legal">Die Werte stammen aus dem Link deines Freundes und sind nicht überprüft. Alle Werte fiktiv.</p>`;
+    `<tr><td>Beste Karte</td><td>${bt(me.b)}</td><td>${bt(o.b)}</td></tr></tbody></table></div>${window.X26 && X26.vsHtml ? X26.vsHtml(o) : ""}<p class="legal">Die Werte stammen aus dem Link deines Freundes und sind nicht überprüft. Alle Werte fiktiv.</p>`;
   dlgs.forEach(w => w.classList.remove("show")); openDlg(vsDlg); S.horn();
 }
 
@@ -493,13 +495,13 @@ function showVs(code) {
 const foot = document.querySelector("footer");
 foot.classList.add("dockbar"); foot.setAttribute("aria-label", "Hauptmenü");
 foot.innerHTML = `<nav class="dock">` +
-  [["album", "📒", "Album"], ["shop", "🛒", "Shop"], ["mg", "🎮", "Drill"], ["ach", "🏆", "Erfolge"], ["menu", "⚙️", "Menü"]]
+  [["album", "📒", "Album"], ["shop", "🛒", "Shop"], ["heute", "🎄", "Heute"], ["mg", "🎮", "Drill"], ["klub", "🧩", "Klub"], ["menu", "⚙️", "Menü"]]
     .map(([k, i, n]) => `<button type="button" class="dk" data-dk="${k}"><i aria-hidden="true">${i}</i><b>${n}</b><small id="dk-${k}"></small></button>`).join("") + `</nav>`;
 if (typeof fitFoot === "function") fitFoot();
 foot.addEventListener("click", e => {
   const b = e.target.closest("[data-dk]"); if (!b) return; const k = b.dataset.dk;
   if (k === "album") $("albBtn").click(); else if (k === "shop") $("shopBtn").click(); else if (k === "mg") $("mgBtn").click();
-  else if (k === "ach") openAch(); else { renderMenu(); openDlg(mDlg); }
+  else if (k === "ach") openAch(); else if (k === "heute" || k === "klub") { const X = window.X26; if (X) X[k === "heute" ? "openHeute" : "openKlub"](); } else { renderMenu(); openDlg(mDlg); }
 });
 const poBtn = document.createElement("button"); poBtn.type = "button"; poBtn.className = "teambtn pobtn"; poBtn.id = "poBtn";
 $("teamBtn").after(poBtn); poBtn.addEventListener("click", openPo);
@@ -507,10 +509,11 @@ function pip(el, n) { let p = el.querySelector(".pip"); if (!n) { if (p) p.remov
 function updDock() {
   const set = (k, t) => { const e = $("dk-" + k); if (e && e.textContent !== t) e.textContent = t; };
   set("album", revealed().length + "/24"); set("shop", eur(tcg.money));
-  set("mg", tcg.lg && LIGEN[tcg.lg.d] ? LIGEN[tcg.lg.d].n : ""); set("ach", achDone() + "/" + ACH.length); set("menu", app.snd ? "🔊 an" : "🔇 aus");
+  const X = window.X26, xd = X && X.dock ? X.dock() : {};
+  set("mg", tcg.lg && LIGEN[tcg.lg.d] ? LIGEN[tcg.lg.d].n : ""); set("heute", xd.heute || ""); set("klub", xd.klub || achDone() + "/" + ACH.length); set("menu", app.snd ? "🔊 an" : "🔇 aus");
   const q = s => foot.querySelector(`[data-dk="${s}"]`);
   pip(q("album"), count() - revealed().length || (today && today <= 24 && !has(today) ? "!" : 0));
-  pip(q("shop"), tcg.daily !== isoDay(now) ? "1" : 0); pip(q("ach"), app.newAch || 0);
+  pip(q("shop"), 0); pip(q("heute"), xd.heutePip || 0); pip(q("klub"), (app.newAch || 0) + (xd.klubPip || 0));
   const ph = poPhase();
   poBtn.classList.toggle("soon", ph === "pre");
   poBtn.textContent = ph === "pre" ? `🏟️ Playoffs · in ${daysTo(PO_S)} T.` : ph === "on" ? "🏟️ Playoffs" : "🏟️ Saison-Bilanz";
@@ -539,9 +542,10 @@ const _toast = toast; toast = function (msg) { if (/\+[\d.,]+\s?€/.test(String
 
 /* ================= Nach dem Start ================= */
 function afterStart() {
-  updDock(); checkAch();
+  updDock(); checkAch(); if (window.X26 && X26.afterStart) X26.afterStart();
   const h = location.hash; if (h.startsWith("#vs=")) { try { showVs(h.slice(4)); } catch (e) { toast("Der Vergleichs-Link ist ungültig."); } history.replaceState(null, "", location.pathname + location.search); }
-  if (!app.tour && myTeam) { app.tour = 1; saveApp(); setTimeout(() => toast("✨ Neu: Holo-Karten (Handy neigen), Sound, Erfolge, Playoffs ab 25.12., Sicherung und Teilen.\nAlles unten im Menü.", 4500), 1500); }
+  if (!app.tour && myTeam) { app.tour = 1; saveApp(); }
 }
+window.G26 = {app, saveApp, S, haptic, makeDlg, openDlg, closeDlg, body, dlgs, b64url, b64urlD, copyText, checkAch, ACH, stats, streak, updDock, achDone, openAch, teamPower, poPhase, myStats, showVs, TODAY, clamp};
 updDock(); saveApp();
 }

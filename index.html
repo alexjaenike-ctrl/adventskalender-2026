@@ -752,6 +752,7 @@
   button { touch-action: manipulation; }
 </style>
 <link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="plus.css">
 </head>
 <body>
 <div class="splash" id="splash" role="button" tabindex="0" aria-label="Tippen zum Starten">
@@ -2168,7 +2169,7 @@ function startOpening(p, packs, sum, box, price) {
     : `<button type="button" class="shp op-pack" id="opPack" style="${p.st}" aria-label="${esc(p.n)} aufreißen">${packInner(p)}</button><div class="op-hint">👆 Antippen zum Aufreißen</div>`;
   $("opn").classList.add("show");
   $("opPack").addEventListener("click", tearPack, {once:true});
-  setTimeout(() => $("opPack").focus(), 0);
+  setTimeout(() => { const b = $("opPack"); if (b) b.focus(); }, 0);
 }
 function opHoBtn() { const b = $("opHo"); b.setAttribute("aria-pressed", String(!!tcg.ho)); b.innerHTML = `⚡ Nur Hits <b>${tcg.ho ? "AN" : "AUS"}</b>`; }
 function tearPack() {
@@ -2940,7 +2941,7 @@ function mgDraw() {
     const mw = Math.min(520, W * .8), mx = (W - mw) / 2, my = H * .72, mh = 26, u = (Math.sin(g.fgT * g.fgSp - Math.PI / 2) + 1) / 2, nu = r ? r.u : u;
     X.fillStyle = "rgba(3,5,8,.85)"; X.fillRect(mx - 6, my - 6, mw + 12, mh + 12);
     X.fillStyle = "#c8202b"; X.fillRect(mx, my, mw, mh);
-    X.fillStyle = "#3fd47a"; X.fillRect(mx + mw * (.5 - g.fgW / 2), my, mw * g.fgW, mh);
+    X.fillStyle = "#3fd47a"; X.fillRect(mx + mw * (.5 + (g.fgOff || 0) - g.fgW / 2), my, mw * g.fgW, mh);
     X.fillStyle = "#fff"; X.fillRect(mx + mw * nu - 3, my - 10, 6, mh + 20);
     X.fillStyle = "#fff"; X.font = `800 ${Math.round(Math.max(13, sc * .8))}px "Segoe UI",Arial,sans-serif`; X.fillText(`🥅 ${g.fgDist} Yards – Leertaste / Tippen zum Kicken`, W / 2, my - 24);
   }
@@ -3227,6 +3228,10 @@ if (DEV) {
 }
 </script>
 <script src="game.js"></script>
+<script src="plus-core.js"></script>
+<script src="plus-drill.js"></script>
+<script src="plus-heute.js"></script>
+<script src="plus-klub.js"></script>
 <script>
 /* App-Modus: offline verfügbar machen (nur wenn der Browser es erlaubt) */
 try { if ("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {})); } catch (e) {}
