@@ -340,6 +340,7 @@
   .tc.v-autog { --frame:linear-gradient(135deg,#1a1a1a,#d4a017 30%,#1a1a1a 60%,#d4a017); --kc:#ffd75e; }
   .tc.v-autor { --frame:linear-gradient(135deg,#2a0004,#d1141f 30%,#2a0004 60%,#ff5a5a); --kc:#ff9b9b; }
   .tc.v-patch { --frame:linear-gradient(135deg,#fff2a8,#a8781f 30%,#fff7cf 50%,#6b4a0c 75%,#fff2a8); --kc:#ffd75e; }
+  .tc.v-relsf { --frame:conic-gradient(from var(--fa),#ffffff,#a8b0bb,#ffd75e,#ffffff,#7d8796,#ff7ac8,#ffffff); --kc:#ffffff; animation:frameSpin 4s linear infinite; }
   .tc.v-one { --frame:conic-gradient(from var(--fa),#ff004c,#ffb800,#3dff6e,#00c3ff,#b14bff,#ff004c); --kc:#ffd75e; animation:frameSpin 3s linear infinite; }
   @property --fa { syntax:'<angle>'; inherits:false; initial-value:0deg; }
   @keyframes frameSpin { to { --fa:360deg; } }
@@ -982,6 +983,7 @@ const VARIANTS = [
   {k:"autog",  n:"Autogramm Gold /50",          w:109,    cw:6,    m:800,   ico:"🖊️", of:50, auto:true},
   {k:"autor",  n:"Autogramm Red /5",            w:11,     cw:1.4,  m:6000,  ico:"🖋️", of:5, auto:true},
   {k:"patch",  n:"Patch-Autogramm /5",          w:4.3,    cw:.7,   m:12000, ico:"🧵", of:5, auto:true, patch:true},
+  {k:"relsf",  n:"Relic-Superfractor 1/1",      w:0,      cw:0,    m:9000,  ico:"🎽", of:1, relic:true},
   {k:"one",    n:"Superfractor-Autogramm 1/1",  w:2.2,    cw:.3,   m:60000, ico:"👑", of:1, auto:true, patch:true}
 ];
 const VAR = {}; VARIANTS.forEach(v => { VAR[v.k] = v; });
@@ -994,7 +996,7 @@ const FAN_BONUS = 1.5;   // Wertaufschlag für Karten des eigenen Teams
    Abgeleitet aus Bekanntheit (Sterne), Position und Kartenart, Skala 40–99 angelehnt an die Madden-Skala.
    Keine echten Ratings, keine ESPN- oder EA-Werte. Nur fürs Minispiel. */
 const TIER_OVR = [0, 58, 66, 74, 82, 89];
-const VAR_OVR = {basis:0, refr:1, blue:2, green:2, gold:3, orange:3, black:4, red:4, sf:6, relic:2, auto:4, autog:5, autor:6, patch:7, one:8};
+const VAR_OVR = {basis:0, refr:1, blue:2, green:2, gold:3, orange:3, black:4, red:4, sf:6, relic:2, auto:4, autog:5, autor:6, patch:7, relsf:7, one:8};
 const ADV_OVR = 7;   // Bonus der Advents-Edition aus dem Kalender
 // Abweichung von der Gesamtstärke je Position: Tempo, Fangen, Wurf, Blocken, Durchsetzen, Kicken
 const POS_ATT = {QB:[-14, -35, 4, -40, -12, -40], RB:[4, -6, -40, -14, 4, -40], WR:[6, 3, -40, -22, -6, -40], TE:[-6, 0, -40, 0, -2, -40],
@@ -1405,14 +1407,16 @@ function renderAlbum() {
 let zmBack = null;
 // Seltenheit je Herkunft: Kalender (Advents-Odds) oder das Pack, aus dem die Karte stammt
 function rareTxt(c) {
+  if (c.ch) return "Einzelstück aus der 5-Sterne-Polarlicht-Truhe";
   const v = VAR[c.v], pk = !c.ad && c.pk && typeof PACK !== "undefined" ? PACK[c.pk] : null;
   const wf = c.ad ? x => x.cw : pk ? x => pk.w[x.k] : x => x.w;
+  if (!wf(v)) return v.k === "relsf" ? "nur aus der 5-Sterne-Polarlicht-Truhe" : "extrem selten";
   const r = VARIANTS.reduce((s, x) => s + wf(x), 0) / wf(v);
   return "etwa 1 von " + de(r < 20 ? Math.round(r * 10) / 10 : Math.round(r)) + (c.ad ? " Kalenderkarten" : pk ? " Karten im " + pk.n : " Karten");
 }
 function zoomCard(c) {
   const tm = TEAM[c.t] || {n:c.t}, v = VAR[c.v], a = atts(c), pos = POS[c.p] || [c.p];
-  const from = c.dn ? `Kalender, Türchen ${c.dn}` : c.pk && typeof PACK !== "undefined" && PACK[c.pk] ? "Pack-Shop, " + PACK[c.pk].n : "Pack-Shop";
+  const from = c.dn ? `Kalender, Türchen ${c.dn}` : c.ch ? "🌌 Polarlicht-Truhe (5 ★)" : c.pk && typeof PACK !== "undefined" && PACK[c.pk] ? "Pack-Shop, " + PACK[c.pk].n : "Pack-Shop";
   $("zmCard").innerHTML = cardHTML(c);
   $("zmInfo").innerHTML = `<h3 id="zmTitle">${esc(c.nm)}</h3><p>${esc(tm.n)} · ${esc(pos[0])}${c.fan ? " · ❤️ dein Team" : ""}</p>` +
     `<dl><dt>Kartenart</dt><dd>${v.ico} ${esc(v.n)}${v.of ? ` · Nr. ${c.s} von ${v.of}` : ""}${c.ad ? " · 🎄 Advents-Edition" : ""}</dd>` +
@@ -1935,6 +1939,13 @@ const BOXES = [
 BOXES.forEach(b => { b.p = PACK[b.pk]; b.list = b.mix ? b.mix.flatMap(([k, n]) => Array(n).fill(PACK[k])) : Array(b.packs).fill(b.p); b.packs = b.list.length;
   b.full = b.list.reduce((s, p) => s + p.price, 0); b.price = Math.round(b.full * b.disc / 10) * 10; b.need = Math.max(...b.list.map(p => p.need)); b.cards = b.list.reduce((s, p) => s + p.cnt, 0); });
 const BOX = {}; BOXES.forEach(b => { BOX[b.k] = b; });
+// 10er-Bündel: 10 gleiche Packs auf einmal, 5 % günstiger. Läuft intern wie eine Box ohne Garantie (nicht in der Box-Liste).
+const BUNDLES = PACKS.map(p => {
+  const b = {k:"t" + p.k, pk:p.k, p, n:"10× " + p.n, lab:"10ER-BÜNDEL", list:Array(10).fill(p), packs:10, cards:p.cnt * 10, g:() => false, gc:0, gt:"10 Packs auf einmal", ico:"📦", need:p.need, disc:.95, bundle:true};
+  Object.defineProperty(b, "price", {get:() => Math.round(p.price * 10 * .95), enumerable:true});
+  Object.defineProperty(b, "full", {get:() => p.price * 10, enumerable:true});
+  BOX[b.k] = b; return b;
+});
 
 let tcg = null;
 try { const s = JSON.parse(localStorage.getItem(TCG_KEY) || "null"); if (s && typeof s === "object" && Array.isArray(s.coll)) tcg = s; } catch (e) {}
@@ -2032,7 +2043,7 @@ function updMoney() {
   $("shopBtn").textContent = "🛒 Pack-Shop · " + t;
   const ready = tcg.daily !== isoDay(now), d = $("shDaily");
   d.disabled = !ready; d.classList.toggle("ready", ready); d.textContent = ready ? `🎁 Tagesbonus +${eur(DAILY_MONEY)}` : "✔ Bonus morgen wieder";
-  [...PACKS, ...BOXES].forEach(p => { const b = $("buy-" + p.k); if (b && !b.dataset.free) b.classList.toggle("poor", tcg.money < p.price); });
+  [...PACKS, ...BOXES, ...BUNDLES].forEach(p => { const b = $("buy-" + p.k); if (b && !b.dataset.free) b.classList.toggle("poor", tcg.money < p.price); });
   setStatus();   // Gesamtwert in der Kopfzeile aktuell halten
 }
 // Box-Grafik: Karton in den Farben des Packs, mit Packzahl und Deckel
@@ -2053,7 +2064,8 @@ function renderPacks() {
       (open ? "" : lock(p.need, Math.round(n / p.need * 100))) + `</div>` +
       `<h3>${esc(p.n)}</h3><div class="q" aria-label="Qualität ${p.q} von 6">${"★".repeat(p.q)}${"☆".repeat(Math.max(0, 6 - p.q))}</div>` +
       `<p>${p.cnt} Karten · ${esc(p.gt)}<br>Odds ${esc(p.od)} · Chance auf Autogramm: ${odds(p)}<br>Ø Inhalt ca. ${eur(p.avg)} – meist weniger, selten viel mehr</p>` +
-      `<button type="button" class="buy" id="buy-${p.k}" data-k="${p.k}"${open ? "" : ` aria-disabled="true"`}>${open ? "Kaufen · " + eur(p.price) : `🔒 noch ${p.need - n} Spieler`}</button></div>`; }).join("");
+      `<button type="button" class="buy" id="buy-${p.k}" data-k="${p.k}"${open ? "" : ` aria-disabled="true"`}>${open ? "Kaufen · " + eur(p.price) : `🔒 noch ${p.need - n} Spieler`}</button>` +
+      (open ? `<button type="button" class="buy b10" id="buy-t${p.k}" data-k="t${p.k}">10× · ${eur(BOX["t" + p.k].price)} <small>−5 %</small></button>` : "") + `</div>`; }).join("");
   else body = BOXES.map(b => { const open = n >= b.need, free = inv[b.k] || 0;
     return `<div class="pkc box${open || free ? "" : " locked"}" style="${b.p.st}"><div class="shp-w"><button type="button" class="shb" data-k="${b.k}" tabindex="-1" aria-hidden="true">${boxInner(b)}</button>` +
       (open || free ? "" : lock(b.need, Math.round(n / b.need * 100))) + (free ? `<span class="inv-b">🎁 ${free}× gratis</span>` : "") + `</div>` +

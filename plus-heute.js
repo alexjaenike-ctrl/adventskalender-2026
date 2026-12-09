@@ -39,8 +39,8 @@ function freezeCheck() {
 }
 
 /* ================= Glücks-Truhe (statt fester Tagesbonus) ================= */
-const UP = [.45, .33, .22, .1], CH_TAPS = 4;
-const CH_REW = [null, {m:50}, {m:90}, {m:60, p:"rookie"}, {m:120, p:"pro"}, {m:300, p:"pro", hit:true}];
+const UP = [.55, .45, .35, .25], CH_TAPS = 4;
+const CH_REW = [null, {m:50}, {m:90}, {m:60, p:"rookie"}, {m:120, p:"pro"}, {m:300, star:true}];
 const CH_N = ["", "Holzkiste", "Silbertruhe", "Goldtruhe", "Platintruhe", "Polarlicht-Truhe"];
 const chest = () => { if (px.chest.d !== TODAY) px.chest = {d:TODAY, s:1, t:0, done:0}; return px.chest; };
 const chestReady = () => tcg.daily !== TODAY && !chest().done;
@@ -58,11 +58,21 @@ function chestOpen() {
   const r = CH_REW[c.s], m = r.m * (mood().k === "cash" ? 2 : 1);
   tcg.money += m; saveTcg(); updMoney();
   X.inc("chest"); if (c.s === 5) X.inc("chest5"); X.addXP(20 + c.s * 5, "Glücks-Truhe");
-  toast(`${"★".repeat(c.s)} ${CH_N[c.s]}: +${eur(m)}${r.p ? " und ein " + PACK[r.p].n + (r.hit ? " mit Hit-Garantie" : "") : ""}`, 3200);
+  toast(`${"★".repeat(c.s)} ${CH_N[c.s]}: +${eur(m)}${r.p ? " und ein " + PACK[r.p].n + (r.hit ? " mit Hit-Garantie" : "") : r.star ? " und ein 5-Sterne-Spieler 1/1!" : ""}`, 3200);
   if (c.s >= 4 && !reduceMotion) rain(["⭐", "✨", "🎁"], 24, false);
   if (r.p) setTimeout(() => X.openFreePack(r.p, `${CH_N[c.s]}: ${PACK[r.p].n}`, {hit:r.hit, back:() => open("home")}), 900);
+  else if (r.star) { const sc = starCard(); render("chest"); setTimeout(() => { X.closeAll(); X.walkout(sc, () => { zoomCard(sc); }); }, 900); }
   else render("home");
   Q.updDock();
+}
+// 5 Sterne: ein 5-Sterne-Spieler als Einzelstück 1/1 – mit Chance auf Autogramm (Patch) oder Trikot-Relic
+const STAR_ODDS = [["one", .18], ["relsf", .18], ["sf", .64]];
+function starCard() {
+  const tm = pick(TEAMS.filter(t => t.pl.some(p => p.t >= 5)), t => t.k === myTeam ? TEAM_BOOST : 1), pl = pick(tm.pl.filter(p => p.t >= 5), () => 1);
+  let r = rnd(), vk = "sf"; for (const [k, w] of STAR_ODDS) { if (r < w) { vk = k; break; } r -= w; }
+  const c = X.mkCard(tm, pl, vk, "hof"); c.ch = 1; X.giveCards([c], "🌌 Polarlicht-Truhe"); flushMsgs(); px.sec.star5 = px.sec.star5 || TODAY; save();
+  if (!reduceMotion) rain(["🌟", "✨", "👑"], 40, false); S.fanfare(); haptic([40, 60, 40, 60, 120]);
+  return c;
 }
 addEventListener("click", e => { if (e.target.closest && e.target.closest("#shDaily")) { e.stopImmediatePropagation(); e.preventDefault(); $("shop").classList.remove("show"); open("chest"); } }, true);
 const _updMoney = updMoney;
@@ -273,10 +283,10 @@ function render(v) {
       `<div class="chwrap"><button type="button" class="chest s${c.s}" data-a="tap"${ready && c.t < CH_TAPS ? "" : " disabled"} aria-label="Truhe antippen"><span class="ch-i">🎁</span><span class="ch-n">${esc(CH_N[c.s])}</span></button>` +
       `<div class="ch-st" aria-label="${c.s} von 5 Sternen">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= c.s ? "on" : ""}">★</i>`).join("")}</div>` +
       `<div class="ch-taps">${Array.from({length:CH_TAPS}, (_, i) => `<i class="${i < c.t ? "u" : ""}"></i>`).join("")}</div>` +
-      `<p class="ch-rw">Inhalt jetzt: <b>${eur(rw.m * (m.k === "cash" ? 2 : 1))}</b>${rw.p ? ` + <b>${esc(PACK[rw.p].n)}</b>${rw.hit ? " mit Hit-Garantie" : ""}` : ""}</p>` +
+      `<p class="ch-rw">Inhalt jetzt: <b>${eur(rw.m * (m.k === "cash" ? 2 : 1))}</b>${rw.p ? ` + <b>${esc(PACK[rw.p].n)}</b>${rw.hit ? " mit Hit-Garantie" : ""}` : rw.star ? " + <b>🌟 5-Sterne-Spieler 1/1</b>" : ""}</p>` +
       (!ready ? `<p class="gmsg">✔ Heute schon geöffnet – morgen wartet eine neue Truhe.</p>` : c.t < CH_TAPS ? `<p class="ch-h">👆 Truhe antippen (${CH_TAPS - c.t} übrig)${c.s < 5 ? ` · Chance auf den nächsten Stern: ${Math.round((UP[c.s - 1] + (m.k === "luck" ? .12 : 0) + (X.staffHas && X.staffHas("scout") ? .05 : 0)) * 100)} %` : ""}</p>`
         : `<button type="button" class="gcta gold" data-a="copen">🎁 Truhe öffnen</button>`) + `</div>` +
-      `<div class="gsec"><h3>Stufen</h3><p>${[1, 2, 3, 4, 5].map(i => `${"★".repeat(i)} ${esc(CH_N[i])}: ${eur(CH_REW[i].m)}${CH_REW[i].p ? " + " + esc(PACK[CH_REW[i].p].n) + (CH_REW[i].hit ? " (Hit)" : "") : ""}`).join("<br>")}</p></div>`);
+      `<div class="gsec"><h3>Stufen</h3><p>${[1, 2, 3, 4, 5].map(i => `${"★".repeat(i)} ${esc(CH_N[i])}: ${eur(CH_REW[i].m)}${CH_REW[i].p ? " + " + esc(PACK[CH_REW[i].p].n) + (CH_REW[i].hit ? " (Hit)" : "") : CH_REW[i].star ? " + 🌟 5-Sterne-Spieler als Einzelstück 1/1 (18 % Autogramm, 18 % Relic)" : ""}`).join("<br>")}</p></div>`);
   } else if (cur === "wonder") {
     const w = wp();
     let inner;

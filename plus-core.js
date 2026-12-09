@@ -41,7 +41,7 @@ const ED = {
   neg:{n:"Negativ", ico:"◐", ob:0, vm:2.5, d:"zählt doppelt für die Team-Chemie"}
 };
 const SEAL_TXT = "🎅 Wichtel-Siegel: +5 € × Liga-Faktor je Touchdown, wenn der Spieler in der Aufstellung steht";
-const VCOL = {refr:"#dfe8f2", blue:"#4da3ff", green:"#3fd47a", gold:"#f2c14e", orange:"#ff8a3d", black:"#a98bff", red:"#ff3b4f", sf:"rb", relic:"#ffffff", auto:"#ffd75e", autog:"#ffd75e", autor:"#ff3b4f", patch:"#ff7ac8", one:"rb"};
+const VCOL = {refr:"#dfe8f2", blue:"#4da3ff", green:"#3fd47a", gold:"#f2c14e", orange:"#ff8a3d", black:"#a98bff", red:"#ff3b4f", sf:"rb", relic:"#ffffff", auto:"#ffd75e", autog:"#ffd75e", autor:"#ff3b4f", patch:"#ff7ac8", relsf:"rb", one:"rb"};
 function cardVal(c) {
   const v = VAR[c.v], e = ED[c.ed];
   return Math.max(0.01, Math.round(TIER_BASE[c.ti] * POS[c.p][1] * v.m * (c.j || 1) * (c.t === myTeam ? FAN_BONUS : 1) * (e ? e.vm : 1) * 100) / 100);

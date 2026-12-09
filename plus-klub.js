@@ -53,6 +53,16 @@ function doMelt(ids) {
   X.removeCards(list.map(c => c.id)); px.chrome += g; save(); sel.clear();
   S.coin(); haptic(20); toast(`⚙️ ${list.length} ${list.length === 1 ? "Karte" : "Karten"} eingeschmolzen: +${g} Chrom`); render();
 }
+// Alle echten Doppelten auf einmal entfernen (beste Version jedes Spielers bleibt, gesperrte Karten bleiben)
+const allDupes = () => { const lk = X.lockedIds(); return X.dupes().filter(c => !lk.has(c.id)); };
+function meltAll(after) {
+  const list = allDupes(); if (!list.length) { toast("Keine Doppelten vorhanden. 👍"); return; }
+  const g = list.reduce((s, c) => s + melt(c), 0);
+  if (!confirm(`Wirklich alle ${list.length} doppelten Karten entfernen?\n\nDeine beste Version jedes Spielers bleibt im Album. Du bekommst dafür ${g} ⚙️ Chrom.`)) return;
+  doMelt(list.map(c => c.id)); X.inc("meltAll");
+  if (after) after();
+}
+X.allDupes = allDupes; X.meltAll = meltAll; X.meltVal = melt;
 function doUpg(id) {
   const c = X.findCard(id); if (!c) return; const u = UPG[c.v]; if (!u || px.chrome < u[1]) return;
   px.chrome -= u[1]; c.v = u[0]; c.s = VAR[u[0]].of ? 1 + Math.floor(rnd() * VAR[u[0]].of) : 0; c.val = X.cardVal(c); c.upg = (c.upg || 0) + 1;
@@ -269,7 +279,7 @@ function render(t) {
       const list = X.dupes().filter(c => !X.lockedIds().has(c.id)).sort((a, b) => melt(a) - melt(b));
       const g = list.filter(c => sel.has(c.id)).reduce((s, c) => s + melt(c), 0);
       h += `<button type="button" class="hback" data-sub="">‹ Werkstatt</button><div class="gsec"><h3>🔥 Doppelte einschmelzen</h3><p>Nur echte Doppelte – deine beste Version jedes Spielers bleibt im Album. Basis 1 ⚙️, Refractor 3 ⚙️, Hits mehr.</p>` +
-        `<div class="grow"><button type="button" class="gcta dark" data-a="selBasis">Alle Basis-Doppelten wählen</button><button type="button" class="gcta gold" data-a="meltGo"${sel.size ? "" : " disabled"}>Einschmelzen (+${g} ⚙️)</button></div></div>` +
+        `<button type="button" class="gcta red wide" data-a="meltAll"${list.length ? "" : " disabled"}>🗑️ Alle ${list.length} Doppelten entfernen (+${list.reduce((s, c) => s + melt(c), 0)} ⚙️)</button><div class="grow"><button type="button" class="gcta dark" data-a="selBasis">Alle Basis-Doppelten wählen</button><button type="button" class="gcta gold" data-a="meltGo"${sel.size ? "" : " disabled"}>Einschmelzen (+${g} ⚙️)</button></div></div>` +
         `<div class="clist">${list.length ? list.slice(0, 200).map(c => row(c, sel.has(c.id), "+" + melt(c) + " ⚙️")).join("") : `<p class="gsub">Keine Doppelten vorhanden.</p>`}</div>`;
     } else if (sub === "upg") {
       const m = ownedMap(), list = Object.values(m).filter(c => c.id && UPG[c.v] && !c.ad).sort((a, b) => ovr(b) - ovr(a));
@@ -370,6 +380,7 @@ dlg.addEventListener("click", e => {
   }
   if (d.a === "selBasis") { X.dupes().filter(c => c.v === "basis" && !X.lockedIds().has(c.id)).forEach(c => sel.add(c.id)); render(); return; }
   if (d.a === "meltGo") { doMelt([...sel]); return; }
+  if (d.a === "meltAll") { meltAll(); return; }
   if (d.upg) { doUpg(+d.upg); return; }
   if (d.evs) { evoStart(d.evs, +d.id); return; }
   if (d.evd) { evoDone(d.evd); return; }
@@ -412,4 +423,17 @@ X.ach([
   ["evo1", "❄️", "Evolution", "Eine Karte per Evolution verbessert", () => X.ctr("evo"), 1, 400],
   ["cl10", "📚", "Sammler-Level 10", "Erreiche Sammler-Level 10", () => clLvl(), 10, 600]
 ]);
+
+/* ---------- Shop "Meine Karten": alle Doppelten mit einem Tipp entfernen ---------- */
+const _renderMine = renderMine;
+renderMine = function () {
+  _renderMine.apply(this, arguments);
+  const head = $("tabMine") && $("tabMine").querySelector(".mi-head"); if (!head) return;
+  let b = $("miDup");
+  if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "miDup"; b.className = "mi-dup"; head.after(b);
+    b.addEventListener("click", () => meltAll(() => { renderShop(); })); }
+  const list = allDupes(), g = list.reduce((s, c) => s + melt(c), 0);
+  b.disabled = !list.length;
+  b.innerHTML = list.length ? `🗑️ Alle ${list.length} Doppelten entfernen <small>+${g} ⚙️ Chrom</small>` : "✔ Keine Doppelten";
+};
 }
