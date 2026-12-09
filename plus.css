@@ -290,3 +290,10 @@ body.xmas-eve::before { content:""; position:fixed; inset:0; z-index:1; pointer-
   .tc-ed, #opPack.glow, #opPack.glow-rb, #opPack.god, .wk::before, .chest.s5, .htile.rdy::after,
   .reveal .tc, .zm-card .tc, .oc.on .tc, body.xmas-eve::before, .mg-snapx { animation:none !important; }
 }
+
+/* ---------- Shop mit 7 Packs und 8 Boxen: scrollbar statt gequetscht ---------- */
+.sh-tab.sh-packs { overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; align-content:start; grid-template-rows:max-content; grid-auto-rows:max-content; }
+.sh-tab.sh-packs .pkc { min-height:max-content; }
+.sh-tab.sh-packs .pkc .shp-w { flex:none; height:clamp(150px, 30vh, 260px); }
+.sh-tab.sh-packs .shp, .sh-tab.sh-packs .shb { height:100%; max-height:100%; }
+@media (max-height:600px) { .sh-tab.sh-packs .pkc .shp-w { height:clamp(110px, 38vh, 170px); } }

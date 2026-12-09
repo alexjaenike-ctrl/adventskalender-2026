@@ -130,7 +130,10 @@ function rollEdition(c) {
 const _drawPack = drawPack;
 drawPack = function (p, last, force) {
   if (fAll) force = isHitV; else if (fLast && last) force = isHitV;
-  return rollEdition(_drawPack.call(this, p, last, force));
+  const c = rollEdition(_drawPack.call(this, p, last, force));
+  // Weihnachts-Pack: die letzte Karte hat immer eine Edition
+  if (p.xmas && last && !c.ed) { const r = rnd(); c.ed = r < .06 ? "neg" : r < .16 ? "poly" : r < .45 ? "holo" : "folie"; c.val = cardVal(c); }
+  return c;
 };
 const _buy = buy;
 buy = function (k) {

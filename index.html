@@ -1900,28 +1900,40 @@ const MILESTONES = [[10, 60], [25, 150], [50, 400], [100, 1000], [200, 2500], [3
 // Ziehgewichte nach Topps-Vorbild: f = Faktor auf alle Sonderkarten gegenüber der Hobby-Box (VARIANTS.w). Faktoren: eigene Annahme.
 // v5: Hits deutlich seltener als in v4 (Faktoren 0,2 / 0,4 / 0,8 / 2 statt 0,5 / 1 / 2 / 5).
 // Preise so, dass Packs im Schnitt nur noch etwa 55–60 % zurückbringen (Simulation, eigenes Team gewählt). Der Median liegt weit darunter, große Treffer sind selten.
-const PRICE_R = 28, PRICE_P = 75, PRICE_A = 600, PRICE_H = 1700, AVG_R = 16, AVG_P = 44, AVG_A = 350, AVG_H = 990;
+const PRICE_R = 32, PRICE_P = 70, PRICE_A = 450, PRICE_H = 1150, AVG_R = 29, AVG_P = 60, AVG_A = 390, AVG_H = 1000;
+// v6: Packs bringen im Schnitt etwa 85–95 % zurück (Simulation, eigenes Team gewählt), teure Packs etwas mehr.
+// v6: bessere Quoten (Hits etwa doppelt so oft) und drei neue Packs: Weihnachts-Pack (Edition garantiert), Legenden-Pack, Super-Bowl-Pack.
 const wx = f => { const o = {}; VARIANTS.forEach(v => { o[v.k] = v.k === "basis" ? v.w : v.w * f; }); return o; };
 const PACKS = [
-  {k:"rookie", n:"Rookie-Pack", lab:"ROOKIE", price:PRICE_R, need:0, avg:AVG_R, cnt:3, star:0, q:1, ico:"🏈", g:null, gt:"Der günstige Einstieg", w:wx(.2), od:"schwächer als Retail",
+  {k:"rookie", n:"Rookie-Pack", lab:"ROOKIE", price:PRICE_R, need:0, avg:AVG_R, cnt:4, star:0, q:1, ico:"🏈", g:v => v.k === "refr", gt:"1× Refractor garantiert", w:wx(.4), od:"wie Retail",
    st:"--pa:#e3f5dc;--pb:#5f9c5a;--pz:#9cc597;--pin:radial-gradient(circle at 50% 35%,#2f8a35,#0f3d16 72%);--pc2:#ffffff"},
-  {k:"pro", n:"Pro-Pack", lab:"PRO", price:PRICE_P, need:30, avg:AVG_P, cnt:5, star:.35, q:2, ico:"⭐", g:v => v.k === "refr", gt:"1× Refractor garantiert", w:wx(.4), od:"wie Retail",
+  {k:"xmas", n:"Weihnachts-Pack", lab:"WEIHNACHTEN", price:260, need:15, avg:240, cnt:5, star:.4, q:2, ico:"🎄", g:v => !!(v.relic || (v.of && !v.auto)), gt:"1× Relic oder Parallel + Edition", w:wx(1), od:"Advents-Special", xmas:true,
+   st:"--pa:#ffe1e1;--pb:#c8202b;--pz:#3fd47a;--pin:radial-gradient(circle at 50% 35%,#c8202b,#3a0508 72%);--pc2:#9cf5b4"},
+  {k:"pro", n:"Pro-Pack", lab:"PRO", price:PRICE_P, need:30, avg:AVG_P, cnt:5, star:.35, q:2, ico:"⭐", g:v => v.k === "refr" || !!(v.of && !v.auto), gt:"1× Refractor oder Parallel", w:wx(.8), od:"wie Hobby",
    st:"--pa:#eef2f8;--pb:#7d8aa0;--pz:#aab4c3;--pin:radial-gradient(circle at 50% 35%,#24427f,#0b1838 72%);--pc2:#8fdcff"},
-  {k:"allpro", n:"All-Pro-Pack", lab:"ALL-PRO", price:PRICE_A, need:90, avg:AVG_A, cnt:6, star:.7, q:3, ico:"💎", g:v => !!(v.of && !v.auto), gt:"1× Parallel nummeriert", w:wx(.8), od:"fast wie Hobby",
+  {k:"allpro", n:"All-Pro-Pack", lab:"ALL-PRO", price:PRICE_A, need:90, avg:AVG_A, cnt:6, star:.7, q:3, ico:"💎", g:v => !!(v.of && !v.auto), gt:"1× Parallel nummeriert", w:wx(1.6), od:"besser als Hobby",
    st:"--pa:#f3e2ff;--pb:#6b3fb5;--pz:#b38ae0;--pin:radial-gradient(circle at 50% 35%,#5b2aa0,#1c0b3d 72%);--pc2:#ffd75e"},
-  {k:"hof", n:"Hall-of-Fame-Pack", lab:"HALL OF FAME", price:PRICE_H, need:180, avg:AVG_H, cnt:6, star:1.1, q:4, ico:"👑", g:v => !!v.auto, gt:"1× Autogramm garantiert", w:wx(2), od:"wie Jumbo",
-   st:"--pa:#fff2b0;--pb:#a8781f;--pz:#d4a63a;--pin:radial-gradient(circle at 50% 35%,#3a2e08,#050403 72%);--pc2:#ffd75e"}
+  {k:"hof", n:"Hall-of-Fame-Pack", lab:"HALL OF FAME", price:PRICE_H, need:180, avg:AVG_H, cnt:6, star:1.1, q:4, ico:"👑", g:v => !!v.auto, gt:"1× Autogramm garantiert", w:wx(3.5), od:"wie Jumbo",
+   st:"--pa:#fff2b0;--pb:#a8781f;--pz:#d4a63a;--pin:radial-gradient(circle at 50% 35%,#3a2e08,#050403 72%);--pc2:#ffd75e"},
+  {k:"leg", n:"Legenden-Pack", lab:"LEGENDEN", price:4200, need:250, avg:3800, cnt:7, star:1.5, q:5, ico:"🔥", g:v => !!(v.of && v.of <= 10 && !v.auto), gt:"1× /10, /5 oder 1/1 garantiert", w:wx(7), od:"High-End",
+   st:"--pa:#ffd0c4;--pb:#b3261e;--pz:#ff7a45;--pin:radial-gradient(circle at 50% 35%,#5a0d08,#0a0202 72%);--pc2:#ff9a6a"},
+  {k:"sb", n:"Super-Bowl-Pack", lab:"SUPER BOWL", price:17500, need:320, avg:16400, cnt:8, star:2, q:6, ico:"🏆", g:v => !!(v.auto && v.of), gt:"1× nummeriertes Autogramm", w:wx(14), od:"das Beste vom Besten",
+   st:"--pa:#ffffff;--pb:#8a6a1a;--pz:#ffe39a;--pin:conic-gradient(from 200deg at 50% 40%,#ff3b4f,#ffd23f,#3fd47a,#4da3ff,#a98bff,#ff3b4f);--pc2:#ffffff"}
 ];
 const PACK = {}; PACKS.forEach(p => { PACK[p.k] = p; });
-// Boxen: viele Packs einer Sorte, 5 % günstiger als einzeln, mit Box-Garantie (fehlt der Hit, ersetzt er eine Basiskarte).
-// Freischaltung wie das Pack. Garantien nach dem Vorbild echter Boxen, Umfang eigene Festlegung.
+// Boxen: viele Packs, 10 % günstiger als einzeln, mit Box-Garantien. Gemischte Boxen (mix) enthalten verschiedene Packs.
 const BOXES = [
-  {k:"bR", pk:"rookie", n:"Rookie-Box", lab:"RETAIL BOX", packs:24, disc:.95, g:v => !!v.relic, gt:"1× Trikot-Relic garantiert", gc:1, ico:"📦"},
-  {k:"bP", pk:"pro", n:"Pro-Box", lab:"HOBBY BOX", packs:20, disc:.95, g:v => !!(v.of && !v.auto), gt:"1× Parallel nummeriert", gc:1, ico:"🗃️"},
-  {k:"bA", pk:"allpro", n:"All-Pro-Box", lab:"JUMBO BOX", packs:10, disc:.95, g:v => !!v.auto, gt:"1× Autogramm garantiert", gc:1, ico:"💼"},
-  {k:"bH", pk:"hof", n:"Hall-of-Fame-Box", lab:"HIGH-END BOX", packs:8, disc:.95, g:v => !!(v.of && v.of <= 25 && !v.auto), gt:"1× Parallel /25 oder besser", gc:1, ico:"🧳"}
+  {k:"bR", pk:"rookie", n:"Rookie-Box", lab:"RETAIL BOX", packs:24, disc:.9, g:v => !!v.relic, gt:"2× Trikot-Relic garantiert", gc:2, ico:"📦"},
+  {k:"bX", pk:"xmas", n:"Weihnachts-Box", lab:"XMAS BOX", packs:12, disc:.9, g:v => !!v.auto, gt:"1× Autogramm + 12 Editionen", gc:1, ico:"🎁"},
+  {k:"bP", pk:"pro", n:"Pro-Box", lab:"HOBBY BOX", packs:20, disc:.9, g:v => !!(v.of && !v.auto), gt:"2× Parallel nummeriert", gc:2, ico:"🗃️"},
+  {k:"bM", pk:"allpro", n:"Mega-Box", lab:"MEGA BOX", packs:10, disc:.88, mix:[["pro", 6], ["allpro", 3], ["hof", 1]], g:v => !!v.auto, gt:"Pro, All-Pro & HoF · 2× Autogramm", gc:2, ico:"🎰"},
+  {k:"bA", pk:"allpro", n:"All-Pro-Box", lab:"JUMBO BOX", packs:10, disc:.9, g:v => !!v.auto, gt:"2× Autogramm garantiert", gc:2, ico:"💼"},
+  {k:"bH", pk:"hof", n:"Hall-of-Fame-Box", lab:"HIGH-END BOX", packs:8, disc:.9, g:v => !!(v.of && v.of <= 25 && !v.auto), gt:"2× Parallel /25 oder besser", gc:2, ico:"🧳"},
+  {k:"bL", pk:"leg", n:"Legenden-Box", lab:"LEGENDS BOX", packs:6, disc:.9, g:v => !!(v.auto && v.of), gt:"1× nummeriertes Autogramm extra", gc:1, ico:"🔥"},
+  {k:"bS", pk:"sb", n:"Super-Bowl-Box", lab:"CHAMPIONS BOX", packs:5, disc:.9, g:v => v.of === 1, gt:"1× Einzelstück 1/1 garantiert", gc:1, ico:"🏆"}
 ];
-BOXES.forEach(b => { b.p = PACK[b.pk]; b.price = Math.round(b.p.price * b.packs * b.disc / 10) * 10; b.need = b.p.need; });
+BOXES.forEach(b => { b.p = PACK[b.pk]; b.list = b.mix ? b.mix.flatMap(([k, n]) => Array(n).fill(PACK[k])) : Array(b.packs).fill(b.p); b.packs = b.list.length;
+  b.full = b.list.reduce((s, p) => s + p.price, 0); b.price = Math.round(b.full * b.disc / 10) * 10; b.need = Math.max(...b.list.map(p => p.need)); b.cards = b.list.reduce((s, p) => s + p.cnt, 0); });
 const BOX = {}; BOXES.forEach(b => { BOX[b.k] = b; });
 
 let tcg = null;
@@ -1984,12 +1996,12 @@ function drawPack(p, last, force) {
 // Box ziehen: alle Packs, danach die Box-Garantie prüfen. Fehlt sie, wird eine Basiskarte eines zufälligen Packs durch einen passenden Hit ersetzt.
 function drawBox(b) {
   const p = b.p, packs = [];
-  for (let i = 0; i < b.packs; i++) { const a = []; for (let j = 0; j < p.cnt; j++) a.push(drawPack(p, j === p.cnt - 1)); packs.push(a); }
+  b.list.forEach(q => { const a = []; for (let j = 0; j < q.cnt; j++) a.push(drawPack(q, j === q.cnt - 1)); packs.push(a); });
   let miss = b.gc - packs.flat().filter(c => b.g(VAR[c.v])).length;
   for (let t = 0; miss > 0 && t < 500; t++) {
     const a = packs[Math.floor(rnd() * packs.length)], j = a.findIndex(c => c.v === "basis");
     if (j < 0) continue;
-    const id = a[j].id; a[j] = drawPack(p, false, b.g); a[j].id = id; miss--;
+    const id = a[j].id; a[j] = drawPack(PACK[a[j].pk] || p, false, b.g); a[j].id = id; miss--;
   }
   return packs;
 }
@@ -2025,7 +2037,7 @@ function updMoney() {
 }
 // Box-Grafik: Karton in den Farben des Packs, mit Packzahl und Deckel
 const boxInner = b => `<span class="sb-lid"></span><span class="sb-side"></span><span class="sb-face"><span class="sb-ico">${b.ico}</span>${BIGBALL}<span class="sb-lab">${esc(b.lab)}</span>` +
-  `<span class="sb-n">${b.packs} Packs · ${b.packs * b.p.cnt} Karten</span></span><span class="sb-g">${esc(b.gt)}</span><span class="shine"></span>`;
+  `<span class="sb-n">${b.packs} Packs · ${b.cards} Karten</span></span><span class="sb-g">${esc(b.gt)}</span><span class="shine"></span>`;
 let shSub = "packs";
 const invN = () => Object.values(tcg.inv || {}).reduce((s, x) => s + x, 0);
 function renderPacks() {
@@ -2039,14 +2051,14 @@ function renderPacks() {
   if (shSub === "packs") body = PACKS.map(p => { const open = n >= p.need;
     return `<div class="pkc${open ? "" : " locked"}" style="${p.st}"><div class="shp-w"><button type="button" class="shp" data-k="${p.k}" tabindex="-1" aria-hidden="true">${packInner(p)}</button>` +
       (open ? "" : lock(p.need, Math.round(n / p.need * 100))) + `</div>` +
-      `<h3>${esc(p.n)}</h3><div class="q" aria-label="Qualität ${p.q} von 4">${"★".repeat(p.q)}${"☆".repeat(4 - p.q)}</div>` +
+      `<h3>${esc(p.n)}</h3><div class="q" aria-label="Qualität ${p.q} von 6">${"★".repeat(p.q)}${"☆".repeat(Math.max(0, 6 - p.q))}</div>` +
       `<p>${p.cnt} Karten · ${esc(p.gt)}<br>Odds ${esc(p.od)} · Chance auf Autogramm: ${odds(p)}<br>Ø Inhalt ca. ${eur(p.avg)} – meist weniger, selten viel mehr</p>` +
       `<button type="button" class="buy" id="buy-${p.k}" data-k="${p.k}"${open ? "" : ` aria-disabled="true"`}>${open ? "Kaufen · " + eur(p.price) : `🔒 noch ${p.need - n} Spieler`}</button></div>`; }).join("");
   else body = BOXES.map(b => { const open = n >= b.need, free = inv[b.k] || 0;
     return `<div class="pkc box${open || free ? "" : " locked"}" style="${b.p.st}"><div class="shp-w"><button type="button" class="shb" data-k="${b.k}" tabindex="-1" aria-hidden="true">${boxInner(b)}</button>` +
       (open || free ? "" : lock(b.need, Math.round(n / b.need * 100))) + (free ? `<span class="inv-b">🎁 ${free}× gratis</span>` : "") + `</div>` +
-      `<h3>${esc(b.n)}</h3><div class="q" aria-label="Qualität ${b.p.q} von 4">${"★".repeat(b.p.q)}${"☆".repeat(4 - b.p.q)}</div>` +
-      `<p>${b.packs}× ${esc(b.p.n)} · ${esc(b.gt)}<br>einzeln ${eur(b.p.price * b.packs)} · in der Box 5 % günstiger</p>` +
+      `<h3>${esc(b.n)}</h3><div class="q" aria-label="Qualität ${b.p.q} von 6">${"★".repeat(b.p.q)}${"☆".repeat(Math.max(0, 6 - b.p.q))}</div>` +
+      `<p>${b.mix ? b.mix.map(([k, n]) => n + "× " + esc(PACK[k].n)).join(" + ") : b.packs + "× " + esc(b.p.n)} · ${esc(b.gt)}<br>einzeln ${eur(b.full)} · in der Box ${Math.round((1 - b.disc) * 100)} % günstiger</p>` +
       (free ? `<button type="button" class="buy free" id="buy-${b.k}" data-k="${b.k}" data-free="1">🎁 Gratis öffnen</button>`
             : `<button type="button" class="buy" id="buy-${b.k}" data-k="${b.k}"${open ? "" : ` aria-disabled="true"`}>${open ? "Kaufen · " + eur(b.price) : `🔒 noch ${b.need - n} Spieler`}</button>`) + `</div>`; }).join("");
   $("tabPacks").innerHTML = head + body;
