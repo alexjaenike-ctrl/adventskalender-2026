@@ -11,6 +11,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Teko:wght@500;600&display=swap">
 <title>Football-Adventskalender 2026</title>
 <meta name="claude:search" content="Ein Football-Adventskalender für Dezember 2026 im nächtlichen Stadion-Look. Jeden Tag öffnet man ein Türchen und sammelt eine Spielerkarte mit fiktivem Wert, dazu Packs, Shop und ein kleines Liga-Spiel. Als Handy-App zum Startbildschirm hinzufügbar, ähnlich einem Sammelkarten-Spiel.">
 <style>
@@ -337,7 +340,7 @@
   .tc.v-autog { --frame:linear-gradient(135deg,#1a1a1a,#d4a017 30%,#1a1a1a 60%,#d4a017); --kc:#ffd75e; }
   .tc.v-autor { --frame:linear-gradient(135deg,#2a0004,#d1141f 30%,#2a0004 60%,#ff5a5a); --kc:#ff9b9b; }
   .tc.v-patch { --frame:linear-gradient(135deg,#fff2a8,#a8781f 30%,#fff7cf 50%,#6b4a0c 75%,#fff2a8); --kc:#ffd75e; }
-  .tc.v-one { --frame:conic-gradient(from var(--fa),#ff004c,#ffb800,#3dff6e,#00c3ff,#b14bff,#ff004c); --kc:#ffd75e; animation:frameSpin 3s linear infinite; }frameSpin 3s linear infinite; }
+  .tc.v-one { --frame:conic-gradient(from var(--fa),#ff004c,#ffb800,#3dff6e,#00c3ff,#b14bff,#ff004c); --kc:#ffd75e; animation:frameSpin 3s linear infinite; }
   @property --fa { syntax:'<angle>'; inherits:false; initial-value:0deg; }
   @keyframes frameSpin { to { --fa:360deg; } }
   .tc:not(.v-basis)::after { content:""; position:absolute; inset:0; z-index:3; pointer-events:none; mix-blend-mode:overlay;
@@ -747,8 +750,20 @@
   @media (max-width:600px) { .toast { bottom:auto; top: calc(10px + env(safe-area-inset-top)); } }
   button { touch-action: manipulation; }
 </style>
+<link rel="stylesheet" href="game.css">
 </head>
 <body>
+<div class="splash" id="splash" role="button" tabindex="0" aria-label="Tippen zum Starten">
+  <svg class="sp-logo" viewBox="0 0 120 80" aria-hidden="true"><defs><radialGradient id="spb" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#c8763a"/><stop offset=".6" stop-color="#8a4518"/><stop offset="1" stop-color="#4a2207"/></radialGradient></defs>
+    <g transform="rotate(-22 60 40)"><ellipse cx="60" cy="40" rx="54" ry="32" fill="url(#spb)" stroke="#2a1305" stroke-width="3"/><ellipse cx="46" cy="28" rx="24" ry="8" fill="#fff" opacity=".18"/>
+    <path d="M14 24q-6 16 0 32M106 24q6 16 0 32" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M38 40h44M44 33v14M52 33v14M60 33v14M68 33v14M76 33v14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></g>
+    <path d="M102 6l3.5 9 9.5.5-7.5 6 2.5 9.5-8-5.5-8 5.5 2.5-9.5-7.5-6 9.5-.5z" fill="#f2c14e" stroke="#fff3c4" stroke-width="1.2"/></svg>
+  <h1 class="sp-t">Football<span>Advent</span></h1>
+  <div class="sp-y">2026</div>
+  <div class="sp-bar"><i></i></div>
+  <div class="sp-go">Tippen zum Starten</div>
+  <div class="sp-note">Spaß-Sammelkarten · alle Werte fiktiv · kein Echtgeld</div>
+</div>
 <div class="stadium" aria-hidden="true">
   <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
     <defs>
@@ -775,7 +790,7 @@
 
 <header>
   <div class="board">
-    <h1>🏈 Football-<span>Adventskalender</span> 2026</h1>
+    <h1><i class="h1i" aria-hidden="true">🏈</i> Football-<span>Adventskalender</span> 2026</h1>
     <div class="cells">
       <div class="cell"><small>TÜRCHEN</small><b id="sbDoors">00/24</b></div>
       <div class="cell red"><small>KARTEN</small><b id="sbCards">00</b></div>
@@ -1017,7 +1032,7 @@ const preview = /[?&]vorschau/.test(location.search);
 const fakeDate = DEV ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(new URLSearchParams(location.search).get("datum") || "") : null;
 const now = fakeDate ? new Date(+fakeDate[1], fakeDate[2] - 1, +fakeDate[3], 12) : new Date();
 const inDec = now.getMonth() === 11;
-const unlocked = preview ? 24 : (inDec ? Math.min(now.getDate(), 24) : 0);
+const unlocked = preview ? 24 : (inDec ? Math.min(now.getDate(), 24) : (now.getFullYear() >= 2027 ? 24 : 0));   // nach Weihnachten bleibt der Kalender offen
 const today = inDec ? now.getDate() : 0;
 const reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
@@ -3201,6 +3216,7 @@ if (DEV) {
     w.addEventListener("click", () => { const x = lgResult(30, 20, false); tcg.lg.n = Math.max(0, tcg.lg.n - 1); saveTcg(); renderShop(); toast(x ? `Sieg gegen ${x.foe} eingetragen · Spieltag ${x.md}` + (x.season ? ` · Saisonende: Platz ${x.season.pl}${x.season.box ? ", " + BOX[x.season.box].n + " gratis" : ""}` : "") : "Keine Saison aktiv", 4000); }); bar.appendChild(w); }
 }
 </script>
+<script src="game.js"></script>
 <script>
 /* App-Modus: offline verfügbar machen (nur wenn der Browser es erlaubt) */
 try { if ("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {})); } catch (e) {}
