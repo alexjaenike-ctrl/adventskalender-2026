@@ -63,6 +63,18 @@ function meltAll(after) {
   if (after) after();
 }
 X.allDupes = allDupes; X.meltAll = meltAll; X.meltVal = melt;
+// 1/1-Aufwertung: Einzelstücke Stufe für Stufe stärker machen (+4 OVR je Stufe, bis 120)
+const oneCost = c => { const L = (c.pr || 0) + 1; return {ch:10 * L, m:30000 * L}; };
+// Shop- und Kalender-Einzelstücke; Schlüssel "s<id>" (Shop) oder "d<Türchen>" (Kalender)
+const oneList = () => [...revealed().map(n => [cards[n], "d" + n]), ...tcg.coll.map(c => [c, "s" + c.id])].filter(x => isOne(x[0])).sort((a, b) => ovr(b[0]) - ovr(a[0]));
+function doOne(key) {
+  const c = key[0] === "d" ? cards[key.slice(1)] : X.findCard(+key.slice(1)); if (!c || !isOne(c) || (c.pr || 0) >= ONE_MAX) return;
+  const k = oneCost(c); if (px.chrome < k.ch || tcg.money < k.m) { toast("Dafür fehlt noch Chrom oder Spielgeld."); return; }
+  const o0 = ovr(c); px.chrome -= k.ch; tcg.money -= k.m; c.pr = (c.pr || 0) + 1; if (!c.ad) c.val = X.cardVal(c);
+  save(); saveTcg(); saveCards(); X.inc("one"); setStatus(); updMoney();
+  S.chime(3); haptic([30, 40, 30, 40, 60]); toast(`💎 ${c.nm} ist jetzt Stufe ${c.pr}: ${o0} → ${ovr(c)} OVR`, 3000);
+  if (!reduceMotion) rain(["💎", "✨"], 20, false); render(); setTimeout(() => zoomCard(c), 250);
+}
 function doUpg(id) {
   const c = X.findCard(id); if (!c) return; const u = UPG[c.v]; if (!u || px.chrome < u[1]) return;
   px.chrome -= u[1]; c.v = u[0]; c.s = VAR[u[0]].of ? 1 + Math.floor(rnd() * VAR[u[0]].of) : 0; c.val = X.cardVal(c); c.upg = (c.upg || 0) + 1;
@@ -285,12 +297,18 @@ function render(t) {
       const m = ownedMap(), list = Object.values(m).filter(c => c.id && UPG[c.v] && !c.ad).sort((a, b) => ovr(b) - ovr(a));
       h += `<button type="button" class="hback" data-sub="">‹ Werkstatt</button><p class="gsub">Werte deine Album-Karten auf: Basis → Refractor → /150 → /99 → /50 → /25 → /10 → /5 → 1/1. Du hast <b>${px.chrome} ⚙️</b>.</p>` +
         `<div class="clist">${list.slice(0, 120).map(c => { const u = UPG[c.v]; return `<div class="crow2">${row(c, false, "")}<button type="button" class="gcta ${px.chrome >= u[1] ? "gold" : "dark"}" data-upg="${c.id}"${px.chrome >= u[1] ? "" : " disabled"}>${VAR[u[0]].ico} ${u[1]} ⚙️</button></div>`; }).join("") || `<p class="gsub">Keine aufwertbaren Shop-Karten im Album.</p>`}</div>`;
+    } else if (sub === "one") {
+      const list = oneList();
+      h += `<button type="button" class="hback" data-sub="">‹ Werkstatt</button><div class="gsec"><h3>💎 1/1-Aufwertung</h3><p>Einzelstücke (1/1) sind die besten Karten im Spiel: Sie bekommen schon +${ONE_BONUS} OVR und dürfen als einzige über 99 hinaus. Jede Stufe bringt <b>+${ONE_STEP} OVR</b> (bis Stufe ${ONE_MAX}, höchstens ${ONE_CAP} OVR) und +25 % Kartenwert (Shop-Karten). Du hast <b>${px.chrome} ⚙️</b> und <b>${eur(tcg.money)}</b>.</p></div>` +
+        `<div class="clist">${list.length ? list.map(([c, key]) => { const lv = c.pr || 0, k = oneCost(c), mx = lv >= ONE_MAX || ovr(c) >= ONE_CAP, ok = !mx && px.chrome >= k.ch && tcg.money >= k.m;
+          return `<div class="crow2">${row(c, false, `💎 ${lv}/${ONE_MAX}`)}<button type="button" class="gcta ${ok ? "gold" : "dark"}" data-one="${key}" style="display:flex;flex-direction:column;line-height:1.1"${ok ? "" : " disabled"}>${mx ? "✔ Max" : `⬆ +${ONE_STEP} OVR<small>${k.ch} ⚙️ · ${short(k.m)}</small>`}</button></div>`; }).join("")
+          : `<p class="gsub">Du hast noch kein Einzelstück 1/1. Die gibt es in Legenden-, Super-Bowl-Packs, Boxen und in der 5-Sterne-Glücks-Truhe.</p>`}</div>`;
     } else if (sub && sub.startsWith("evo:")) {
       const e = EVOS.find(x => x.k === sub.slice(4)), list = usable().filter(e.el).sort((a, b) => ovr(b) - ovr(a));
       h += `<button type="button" class="hback" data-sub="">‹ Werkstatt</button><div class="gsec"><h3>${e.ico} ${esc(e.n)}</h3><p>Wähle eine Karte (${esc(e.d)}). Danach ist sie bis zum Abschluss gesperrt (nicht tauschbar oder abgebbar). Belohnung: <b>+${e.b} OVR</b> und Schnee-Rahmen.</p></div>` +
         `<div class="clist">${list.length ? list.slice(0, 120).map(c => `<div class="crow2">${row(c, false, "")}<button type="button" class="gcta gold" data-evs="${e.k}" data-id="${c.id}">Wählen</button></div>`).join("") : `<p class="gsub">Keine passende Shop-Karte vorhanden.</p>`}</div>`;
     } else {
-      h += `<div class="gsec"><h3>⚙️ Chrom</h3><p>Du hast <b>${px.chrome} Chrom</b>. Schmelze Doppelte ein und werte damit deine Lieblingskarten auf.</p><div class="grow"><button type="button" class="gcta gold" data-sub="melt">🔥 Doppelte einschmelzen (${X.dupes().length})</button><button type="button" class="gcta dark" data-sub="upg">⬆️ Karten aufwerten</button></div></div>` +
+      h += `<div class="gsec"><h3>⚙️ Chrom</h3><p>Du hast <b>${px.chrome} Chrom</b>. Schmelze Doppelte ein und werte damit deine Lieblingskarten auf.</p><div class="grow"><button type="button" class="gcta gold" data-sub="melt">🔥 Doppelte einschmelzen (${X.dupes().length})</button><button type="button" class="gcta dark" data-sub="upg">⬆️ Karten aufwerten</button><button type="button" class="gcta gold" data-sub="one">💎 1/1 aufwerten (${oneList().length})</button></div></div>` +
         `<h3 class="ksh">❄️ Weihnachts-Evolutionen</h3><p class="gsub">Schreib eine Karte ein, erfülle die Aufgaben – sie wird stärker und bekommt einen Schnee-Rahmen. Jede Evolution einmal.</p><div class="sbcg">` +
         EVOS.map(e => { const st = px.evo[e.k], c = st && X.findCard(st.id), pr = evoProg(e);
           const body = !st ? `<small>${esc(e.d)}</small>${e.t.map(t => `<em>☐ ${esc(t[2])}</em>`).join("")}<button type="button" class="gcta gold" data-sub="evo:${e.k}">Karte wählen</button>`
@@ -382,6 +400,7 @@ dlg.addEventListener("click", e => {
   if (d.a === "meltGo") { doMelt([...sel]); return; }
   if (d.a === "meltAll") { meltAll(); return; }
   if (d.upg) { doUpg(+d.upg); return; }
+  if (d.one) { doOne(d.one); return; }
   if (d.evs) { evoStart(d.evs, +d.id); return; }
   if (d.evd) { evoDone(d.evd); return; }
   if (d.a === "clc") { clClaim(); return; }

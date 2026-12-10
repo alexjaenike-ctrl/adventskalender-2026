@@ -20,7 +20,7 @@ const skill = c => c && !c.st && VAR[c.v] && isHit(c) ? SK[c.p] : null;
 const _atts = atts;
 atts = function (c) {
   const r = _atts.apply(this, arguments), s = skill(c); if (!s) return r;
-  const add = (k, n) => { r[k] = Math.min(99, r[k] + n); };
+  const add = (k, n) => { r[k] = Math.min(ovrCap(c), r[k] + n); };
   if (c.p === "QB") add("thr", 8); else if (c.p === "WR" || c.p === "TE") add("cth", 8); else if (c.p === "RB") add("brk", 8);
   else if (c.p === "OT" || c.p === "OL") add("blk", 8); else if (c.p === "K") add("kck", 10);
   return r;
@@ -34,7 +34,7 @@ const moodAdd = (list, d) => { list.forEach(c => { if (!c || c.st) return; const
 const _lineup = lineup;
 lineup = function () {
   const out = _lineup.apply(this, arguments);
-  SLOTS.forEach(s => { const c = out[s.id], m = moodOf(c); if (m) out[s.id] = Object.assign({}, c, {o:Math.max(30, Math.min(99, ovr(c) + m)), md:m}); });
+  SLOTS.forEach(s => { const c = out[s.id], m = moodOf(c); if (m) out[s.id] = Object.assign({}, c, {o:Math.max(30, Math.min(ovrCap(c), ovr(c) + m)), md:m}); });
   return out;
 };
 const starters = lu => SLOTS.map(s => lu[s.id]).filter(c => c && !c.st);

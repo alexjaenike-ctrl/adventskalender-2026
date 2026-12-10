@@ -44,7 +44,7 @@ const SEAL_TXT = "🎅 Wichtel-Siegel: +5 € × Liga-Faktor je Touchdown, wenn 
 const VCOL = {refr:"#dfe8f2", blue:"#4da3ff", green:"#3fd47a", gold:"#f2c14e", orange:"#ff8a3d", black:"#a98bff", red:"#ff3b4f", sf:"rb", relic:"#ffffff", auto:"#ffd75e", autog:"#ffd75e", autor:"#ff3b4f", patch:"#ff7ac8", relsf:"rb", one:"rb"};
 function cardVal(c) {
   const v = VAR[c.v], e = ED[c.ed];
-  return Math.max(0.01, Math.round(TIER_BASE[c.ti] * POS[c.p][1] * v.m * (c.j || 1) * (c.t === myTeam ? FAN_BONUS : 1) * (e ? e.vm : 1) * 100) / 100);
+  return Math.max(0.01, Math.round(TIER_BASE[c.ti] * POS[c.p][1] * v.m * (c.j || 1) * (c.t === myTeam ? FAN_BONUS : 1) * (e ? e.vm : 1) * (1 + .25 * (c.pr || 0)) * 100) / 100);
 }
 function mkCard(team, pl, vk, pk) {
   const v = VAR[vk], j = Math.round((0.85 + rnd() * 0.35) * 100) / 100;
@@ -76,13 +76,13 @@ const removeCards = ids => { const set = new Set(ids); tcg.coll = tcg.coll.filte
 const dupes = () => { const m = ownedMap(); return tcg.coll.filter(c => m[pkey(c)] !== c); };
 const lockedIds = () => { const s = new Set(); emit("locks", s); return s; };
 // Kompakte Karte für Codes und Wiederherstellung mit Prüfung
-const packC = c => [c.t, c.nm, c.v, c.j, c.s || 0, c.ed || "", c.sl ? 1 : 0, c.ev || 0];
+const packC = c => [c.t, c.nm, c.v, c.j, c.s || 0, c.ed || "", c.sl ? 1 : 0, c.ev || 0, c.pr || 0];
 function unpackC(a, pk) {
   if (!Array.isArray(a)) return null;
-  const [t, nm, vk, j, s, ed, sl, ev] = a, team = TEAM[t]; if (!team || !VAR[vk]) return null;
+  const [t, nm, vk, j, s, ed, sl, ev, pr] = a, team = TEAM[t]; if (!team || !VAR[vk]) return null;
   const pl = team.pl.find(x => x.n === nm); if (!pl) return null;
   const v = VAR[vk], c = {id:tcg.id++, t, nm:pl.n, p:pl.p, ti:pl.t, v:vk, s:v.of ? Math.max(1, Math.min(v.of, +s || 1)) : 0, j:Math.max(.85, Math.min(1.2, +j || 1)), fan:t === myTeam, val:0, pk:pk || "pro"};
-  if (ED[ed]) c.ed = ed; if (sl) c.sl = 1; if (+ev > 0) c.ev = Math.min(20, Math.round(+ev));
+  if (ED[ed]) c.ed = ed; if (sl) c.sl = 1; if (+ev > 0) c.ev = Math.min(20, Math.round(+ev)); if (+pr > 0 && VAR[vk].of === 1) c.pr = Math.min(ONE_MAX, Math.round(+pr));
   c.val = cardVal(c); return c;
 }
 
@@ -236,6 +236,7 @@ cardHTML = function (c) {
   if (c.sl) { cls.push("sl"); bd.push(`<i class="xb sl">🎅 Siegel</i>`); }
   if (c.ev) { cls.push("evo"); bd.push(`<i class="xb ev">❄️ EVO +${c.ev}</i>`); }
   if (c.xm) { cls.push("xm"); bd.push(`<i class="xb xm">🎄 Weihnachts-Elf</i>`); }
+  if (c.pr && isOne(c)) { cls.push("prs"); bd.push(`<i class="xb pr">💎 Stufe ${c.pr}</i>`); }
   if (c.cap) { cls.push("cap"); bd.push(`<i class="xb cp">🎖️ Kapitän</i>`); }
   if (px.teamCap[c.t]) cls.push("tfr");
   if (!cls.length) return h;
@@ -247,7 +248,7 @@ const _ovr = ovr;
 ovr = function (c) {
   if (c.o) return c.o;
   const b = _ovr.call(this, c), add = (c.ev || 0) + (ED[c.ed] ? ED[c.ed].ob : 0);
-  return add ? Math.min(99, b + add) : b;
+  return add ? Math.min(ovrCap(c), b + add) : b;
 };
 // Team-Chemie: Negativ zählt doppelt, Polychrom ×1,5
 chemistry = function (out) {
