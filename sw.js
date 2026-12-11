@@ -1,6 +1,6 @@
 // Offline-Cache für den Football-Adventskalender. Bei Änderungen VERSION erhöhen.
-const VERSION = "advent-2026-v10";
-const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "game.css", "game.js", "plus.css", "plus-core.js", "plus-drill.js", "plus-heute.js", "plus-klub.js", "erinnerung.ics"];
+const VERSION = "advent-2026-v11";
+const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "game.css", "game.js", "plus.css", "plus-core.js", "plus-drill.js", "plus-heute.js", "plus-klub.js", "plus-duel.js", "erinnerung.ics"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 // Netz zuerst (damit Updates ankommen), sonst Cache – so läuft die App auch offline.

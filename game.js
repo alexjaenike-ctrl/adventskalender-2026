@@ -495,12 +495,12 @@ function showVs(code) {
 const foot = document.querySelector("footer");
 foot.classList.add("dockbar"); foot.setAttribute("aria-label", "Hauptmenü");
 foot.innerHTML = `<nav class="dock">` +
-  [["album", "📒", "Album"], ["shop", "🛒", "Shop"], ["heute", "🎄", "Heute"], ["mg", "🎮", "Drill"], ["klub", "🧩", "Klub"], ["menu", "⚙️", "Menü"]]
+  [["album", "📒", "Album"], ["shop", "🛒", "Shop"], ["heute", "🎄", "Heute"], ["du", "🃏", "Duell"], ["klub", "🧩", "Klub"], ["menu", "⚙️", "Menü"]]
     .map(([k, i, n]) => `<button type="button" class="dk" data-dk="${k}"><i aria-hidden="true">${i}</i><b>${n}</b><small id="dk-${k}"></small></button>`).join("") + `</nav>`;
 if (typeof fitFoot === "function") fitFoot();
 foot.addEventListener("click", e => {
   const b = e.target.closest("[data-dk]"); if (!b) return; const k = b.dataset.dk;
-  if (k === "album") $("albBtn").click(); else if (k === "shop") $("shopBtn").click(); else if (k === "mg") $("mgBtn").click();
+  if (k === "album") $("albBtn").click(); else if (k === "shop") $("shopBtn").click(); else if (k === "mg") $("mgBtn").click(); else if (k === "du") { const X = window.X26; if (X && X.openDuel) X.openDuel(); else $("mgBtn").click(); }
   else if (k === "ach") openAch(); else if (k === "heute" || k === "klub") { const X = window.X26; if (X) X[k === "heute" ? "openHeute" : "openKlub"](); } else { renderMenu(); openDlg(mDlg); }
 });
 const poBtn = document.createElement("button"); poBtn.type = "button"; poBtn.className = "teambtn pobtn"; poBtn.id = "poBtn";
@@ -510,10 +510,10 @@ function updDock() {
   const set = (k, t) => { const e = $("dk-" + k); if (e && e.textContent !== t) e.textContent = t; };
   set("album", revealed().length + "/24"); set("shop", eur(tcg.money));
   const X = window.X26, xd = X && X.dock ? X.dock() : {};
-  set("mg", tcg.lg && LIGEN[tcg.lg.d] ? LIGEN[tcg.lg.d].n : ""); set("heute", xd.heute || ""); set("klub", xd.klub || achDone() + "/" + ACH.length); set("menu", app.snd ? "🔊 an" : "🔇 aus");
+  set("mg", tcg.lg && LIGEN[tcg.lg.d] ? LIGEN[tcg.lg.d].n : ""); set("du", xd.du || ""); set("heute", xd.heute || ""); set("klub", xd.klub || achDone() + "/" + ACH.length); set("menu", app.snd ? "🔊 an" : "🔇 aus");
   const q = s => foot.querySelector(`[data-dk="${s}"]`);
   pip(q("album"), count() - revealed().length || (today && today <= 24 && !has(today) ? "!" : 0));
-  pip(q("shop"), 0); pip(q("heute"), xd.heutePip || 0); pip(q("klub"), (app.newAch || 0) + (xd.klubPip || 0));
+  pip(q("shop"), 0); pip(q("heute"), xd.heutePip || 0); if (q("du")) pip(q("du"), xd.duPip || 0); pip(q("klub"), (app.newAch || 0) + (xd.klubPip || 0));
   const ph = poPhase();
   poBtn.classList.toggle("soon", ph === "pre");
   poBtn.textContent = ph === "pre" ? `🏟️ Playoffs · in ${daysTo(PO_S)} T.` : ph === "on" ? "🏟️ Playoffs" : "🏟️ Saison-Bilanz";
