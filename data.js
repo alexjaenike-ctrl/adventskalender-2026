@@ -1,4 +1,4 @@
-/* Kartenkönig – Spieldaten. Alle Preise, Werte und Ladennamen sind erfunden (Spielgeld). */
+/* Dynasty 26 – Spieldaten. Teams und Spieler nach Kader-Stand 2026; Werte, Editionen und Namen der KI sind erfunden. */
 "use strict";
 const TEAMS_RAW = [
   ["BUF","Buffalo Bills","AFC East","#00338D","#C60C30","Josh Allen|QB|5;James Cook|RB|4;DJ Moore|WR|4;Khalil Shakir|WR|3;Dalton Kincaid|TE|3;Dion Dawkins|OT|3;Ed Oliver|DT|3;Greg Rousseau|EDGE|3;Terrel Bernard|LB|3;Christian Benford|CB|3;Amani Hooker|S|2"],
@@ -34,132 +34,81 @@ const TEAMS_RAW = [
   ["SF","San Francisco 49ers","NFC West","#AA0000","#B3995D","Brock Purdy|QB|4;Christian McCaffrey|RB|4;Mike Evans|WR|4;Keenan Allen|WR|3;DeForest Buckner|DT|3;George Kittle|TE|4;Trent Williams|OT|4;Nick Bosa|EDGE|4;Mykel Williams|EDGE|2;Fred Warner|LB|5;Deommodore Lenoir|CB|3"],
   ["SEA","Seattle Seahawks","NFC West","#002244","#69BE28","Sam Darnold|QB|4;Jalen Milroe|QB|2;Zach Charbonnet|RB|2;Jaxon Smith-Njigba|WR|5;Cooper Kupp|WR|3;Charles Cross|OT|3;Leonard Williams|DT|3;DeMarcus Lawrence|EDGE|3;Ernest Jones IV|LB|3;Devon Witherspoon|CB|4;Nick Emmanwori|S|3"]
 ];
-const TEAMS = TEAMS_RAW.map(r => ({k:r[0], n:r[1], c1:r[3], c2:r[4],
-  pl:r[5].split(";").map(s => { const a = s.split("|"); return {n:a[0], p:a[1], t:+a[2]}; })}));
+const SLOT_POS = {QB:"QB", RB:"RB", WR:"WR", TE:"TE", OT:"OL", OL:"OL", DT:"DL", EDGE:"DL", LB:"LB", CB:"CB", S:"S", K:"K"};
+const SLOTS = [   // Aufstellung: 11 Plätze
+  {k:"QB", n:"Quarterback", p:"QB", x:50, y:70}, {k:"RB", n:"Running Back", p:"RB", x:50, y:86},
+  {k:"WR1", n:"Receiver 1", p:"WR", x:10, y:62}, {k:"WR2", n:"Receiver 2", p:"WR", x:90, y:62},
+  {k:"TE", n:"Tight End", p:"TE", x:74, y:60}, {k:"OL", n:"Offensive Line", p:"OL", x:34, y:58},
+  {k:"DL", n:"Defensive Line", p:"DL", x:50, y:40}, {k:"LB", n:"Linebacker", p:"LB", x:30, y:28},
+  {k:"CB", n:"Cornerback", p:"CB", x:10, y:34}, {k:"S", n:"Safety", p:"S", x:70, y:16}, {k:"K", n:"Kicker", p:"K", x:90, y:86}
+];
+const hashN = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+const TIER_OVR = [0, 66, 72, 78, 84, 90];
+const TEAMS = TEAMS_RAW.map(r => {
+  const name = r[1];
+  return {k:r[0], n:name, s:name.split(" ").pop(), div:r[2], conf:r[2].slice(0, 3), c1:r[3], c2:r[4],
+    pl:r[5].split(";").map(x => { const a = x.split("|"); return {n:a[0], p:a[1], t:+a[2]}; })};
+});
 const TEAM = {}; TEAMS.forEach(t => { TEAM[t.k] = t; });
-const PLAYERS = []; TEAMS.forEach(t => t.pl.forEach(p => PLAYERS.push({t:t.k, n:p.n, p:p.p, ti:p.t})));
+const PLAYERS = [];
+TEAMS.forEach(t => t.pl.forEach(p => PLAYERS.push({t:t.k, n:p.n, p:p.p, sl:SLOT_POS[p.p], ti:p.t, ovr:TIER_OVR[p.t] + hashN(p.n) % 4})));
+const lastName = n => n.replace(/ (Jr\.|Sr\.|II|III|IV)$/, "").split(" ").slice(1).join(" ") || n;
 
-/* ---------- Karten ---------- */
-const TIER_BASE = [0, 0.03, 0.09, 0.26, 0.95, 3.4];          // Wert einer Basiskarte je Spielerstufe (★1–★5)
-const RAR = {
-  b:{n:"Basis", m:1, col:"#9aa6bb", o:0},
-  f:{n:"Foil", m:3, col:"#9fe6ff", o:1},
-  x:{n:"Weihnachts-Foil", m:6, col:"#ff5a6a", o:2},
-  p:{n:"Parallel /99", m:15, of:99, col:"#4da3ff", o:3},
-  r:{n:"Trikot-Relic", m:30, col:"#ffffff", o:4},
-  ad:{n:"Advent-Edition", m:25, col:"#3fd47a", o:4},
-  g:{n:"Gold /25", m:40, of:25, col:"#f2c14e", o:5},
-  a:{n:"Autogramm", m:60, col:"#ffd75e", o:6},
-  pa:{n:"Patch-Autogramm /10", m:200, of:10, col:"#ff7ac8", o:7},
-  o:{n:"Superfractor 1/1", m:800, of:1, col:"rb", o:8}
+/* Editionen einer Spielerkarte */
+const ED = {
+  b:{n:"Basis", plus:0, col:"#9aa6bb", o:0},
+  g:{n:"Glanz", plus:2, col:"#9fe6ff", o:1},
+  x:{n:"Weihnachts-Edition", plus:5, col:"#ff5a6a", o:2},
+  e:{n:"Elite", plus:5, col:"#f2c14e", o:3},
+  i:{n:"Ikone", plus:9, col:"rb", o:4}
 };
-const HIT = k => RAR[k].o >= 3;
-const TIER_W = [0, 46, 28, 15, 8, 3];
-// Packs: Karten je Pack, Gewichte für normale Plätze (w) und den letzten Platz (hit), Stern-Faktor (bessere Spieler)
-const PACKDEF = {
-  rookie:{cnt:5, w:{b:92, f:7, p:1}, hit:{f:82, p:14, g:2.5, r:1.5}, star:0},
-  xmas:{cnt:5, w:{b:84, f:10, x:6}, hit:{x:78, p:13, g:4, r:2.5, a:2.5}, star:.25},
-  pro:{cnt:6, w:{b:86, f:11, p:3}, hit:{f:46, p:30, g:10, r:8, a:6}, star:.45},
-  elite:{cnt:6, w:{b:74, f:20, p:5, g:1}, hit:{p:44, g:26, r:14, a:13, pa:2.4, o:.6}, star:.7},
-  legend:{cnt:7, w:{b:60, f:26, p:10, g:4}, hit:{g:40, a:34, r:14, pa:10, o:2}, star:1.1}
+const LVL_PLUS = [0, 0, 1, 2, 3, 4];          // OVR-Bonus je Kartenstufe
+const LVL_COPIES = [0, 0, 1, 2, 3, 4];        // Doppelte für die nächste Stufe
+const LVL_COST = [0, 0, 150, 400, 900, 2000]; // Taler für die nächste Stufe
+const CHEM = 2;                                // Team-Chemie: +2 für Spieler deines Lieblingsteams
+
+/* Packs */
+const PACKS = {
+  std:{n:"Kickoff-Pack", d:"5 Spieler, alle Teams", ico:"🏈", cost:400, cnt:5, tw:{1:30, 2:30, 3:22, 4:13, 5:5}, ew:{b:72, g:20, e:6.5, i:1.5}, fav:.15, c1:"#1d3a8a", c2:"#4da3ff"},
+  team:{n:"Team-Pack", d:"5 Spieler deines Lieblingsteams", ico:"❤️", cost:900, cnt:5, tw:{1:25, 2:30, 3:25, 4:13, 5:7}, ew:{b:65, g:25, e:8, i:2}, fav:1, c1:"#8a1020", c2:"#ffb81c"},
+  gold:{n:"Gold-Pack", d:"5 Spieler, mindestens ★★★", ico:"🏆", cost:1500, cnt:5, tw:{3:45, 4:38, 5:17}, ew:{b:35, g:42, e:17, i:6}, fav:.15, c1:"#6b4a00", c2:"#ffd75e"},
+  xmas:{n:"Weihnachts-Pack", d:"Mit Weihnachts-Editionen", ico:"🎄", cost:0, cnt:5, tw:{2:30, 3:32, 4:26, 5:12}, ew:{b:40, g:30, x:22, e:6, i:2}, fav:.25, c1:"#0e5130", c2:"#c8202b"}
+};
+const FREE_PACK_H = 4;   // alle 4 Std. ein Gratis-Pack (max. 2 gespeichert)
+
+/* Spielzüge und Abwehr-Formationen */
+const PLAYS = [
+  {k:"ri", n:"Lauf innen", ico:"🐂", d:"Durch die Mitte"},
+  {k:"ro", n:"Lauf außen", ico:"💨", d:"Um die Ecke"},
+  {k:"ps", n:"Kurzer Pass", ico:"🎯", d:"Sicher, wenig Raum"},
+  {k:"pd", n:"Tiefer Pass", ico:"🚀", d:"Riskant, großer Raumgewinn"},
+  {k:"pa", n:"Play-Action", ico:"🎭", d:"Lauf antäuschen, dann werfen"}
+];
+const DEFS = [
+  {k:"box", n:"Lauf-Stopp", ico:"🧱", d:"Viele Spieler an der Linie"},
+  {k:"blz", n:"Blitz", ico:"⚡", d:"Druck auf den Quarterback"},
+  {k:"zon", n:"Zonen-Deckung", ico:"🕸️", d:"Tiefe Räume sichern"},
+  {k:"man", n:"Manndeckung", ico:"🔒", d:"Jeder Receiver eng gedeckt"}
+];
+// Vorteil der Offense (−1 … +1) je Spielzug gegen Abwehr
+const MATRIX = [
+  [-.8, .3, .4, .2],
+  [-.5, -.2, .3, .5],
+  [.4, .5, -.2, -.6],
+  [.6, -.6, -.7, .3],
+  [.8, -.7, 0, -.2]
+];
+// Typische Spielzug-Verteilung je Situation (Down + Distanz) – Startwissen der KI
+const PRIOR = {
+  "1k":[.3, .2, .22, .1, .18], "1m":[.24, .18, .24, .14, .2], "1l":[.24, .18, .24, .14, .2],
+  "2k":[.3, .2, .2, .1, .2], "2m":[.22, .18, .26, .16, .18], "2l":[.12, .1, .34, .3, .14],
+  "3k":[.35, .15, .3, .08, .12], "3m":[.1, .08, .45, .25, .12], "3l":[.05, .05, .35, .45, .1]
 };
 
-/* ---------- Ware ---------- */
-// ek = Einkaufspreis je Stück, m = Marktpreis (Richtwert für den Verkauf), carton = Stück je Karton, lvl = ab Ladenlevel
-const PRODUCTS = [
-  {k:"sleeve", n:"Kartenhüllen", s:"Hüllen", kind:"acc", ico:"🛡️", ek:1.1, m:2.4, carton:20, lvl:1, c1:"#2c6fd8", c2:"#9fd3ff"},
-  {k:"rookie", n:"Rookie-Pack", s:"Rookie", kind:"pack", ico:"🏈", ek:1.7, m:3.2, carton:24, lvl:1, pk:"rookie", c1:"#2f8a35", c2:"#b9f0a8"},
-  {k:"xmas", n:"Weihnachts-Pack", s:"X-Mas", kind:"pack", ico:"🎄", ek:3.3, m:5.9, carton:18, lvl:2, pk:"xmas", c1:"#c8202b", c2:"#ffd0d0"},
-  {k:"top", n:"Toploader-Set", s:"Toploader", kind:"acc", ico:"🪟", ek:2.1, m:4.5, carton:20, lvl:3, c1:"#5c6f8a", c2:"#e8f2ff"},
-  {k:"pro", n:"Pro-Pack", s:"Pro", kind:"pack", ico:"⭐", ek:5.6, m:9.9, carton:16, lvl:4, pk:"pro", c1:"#24427f", c2:"#8fdcff"},
-  {k:"binder", n:"Sammelordner", s:"Ordner", kind:"acc", ico:"📒", ek:6.5, m:14.9, carton:8, lvl:5, c1:"#7a4a1f", c2:"#ffcf8a"},
-  {k:"gift", n:"Geschenkset", s:"Geschenk", kind:"acc", ico:"🎁", ek:15, m:29, carton:8, lvl:6, c1:"#a8781f", c2:"#fff2b0"},
-  {k:"elite", n:"Elite-Pack", s:"Elite", kind:"pack", ico:"💎", ek:13.5, m:23, carton:12, lvl:7, pk:"elite", c1:"#5b2aa0", c2:"#e6c8ff"},
-  {k:"hobby", n:"Hobby-Box", s:"Hobby", kind:"box", ico:"📦", ek:92, m:149, carton:4, lvl:9, box:{pk:"pro", n:12, bonus:["a"]}, c1:"#3a2e08", c2:"#ffd75e"},
-  {k:"legend", n:"Legenden-Pack", s:"Legende", kind:"pack", ico:"🔥", ek:40, m:65, carton:8, lvl:12, pk:"legend", c1:"#7a0d08", c2:"#ff9a6a"},
-  {k:"sbbox", n:"Super-Bowl-Box", s:"SB-Box", kind:"box", ico:"🏆", ek:360, m:590, carton:2, lvl:16, box:{pk:"legend", n:6, bonus:["pa", "a"]}, c1:"#111", c2:"#ffe39a"}
-];
-const PROD = {}; PRODUCTS.forEach(p => { PROD[p.k] = p; });
+/* KI-Rivalin */
+const NOVA = {n:"NOVA", ico:"🤖", d:"Eine lernende KI, die ein Team aus deiner Division führt. Sie öffnet selbst Packs, baut ihr Team aus und studiert deine Spielzüge."};
 
-/* ---------- Kunden ---------- */
-const CUST = {
-  kid:{n:"Schulkind", ico:["🧒", "👦", "👧"], want:["rookie", "xmas", "sleeve"], bud:[4, 12], tol:[1, 1.22], qty:[1, 2], st:1},
-  fan:{n:"Football-Fan", ico:["🧑", "👩", "👨", "🧔", "👱‍♀️", "👱"], want:["rookie", "xmas", "pro", "sleeve", "top"], bud:[8, 45], tol:[.95, 1.25], qty:[1, 3], st:1},
-  gamer:{n:"Turnierspieler", ico:["🧑‍💻", "🦸", "🧑‍🎤"], want:["sleeve", "top", "pro", "elite", "binder"], bud:[10, 70], tol:[1, 1.2], qty:[1, 3], st:2},
-  gifter:{n:"Geschenkekäufer", ico:["🧑‍🎄", "👵", "👴", "🤶"], want:["gift", "binder", "xmas", "rookie", "pro"], bud:[20, 95], tol:[1.08, 1.5], qty:[1, 2], st:1},
-  coll:{n:"Sammler", ico:["🧐", "🤓", "👩‍🦰", "👨‍🦳", "🕵️"], want:["pro", "elite", "legend", "top", "binder"], bud:[30, 260], tol:[1, 1.35], qty:[1, 3], st:2, vit:true},
-  inv:{n:"Investor", ico:["🤵", "🕴️", "👩‍💼"], want:["hobby", "sbbox", "legend", "elite"], bud:[160, 1600], tol:[.9, 1.12], qty:[1, 2], st:3, vit:true},
-  vip:{n:"Promi", ico:["🤴", "👸"], want:["sbbox", "hobby", "legend"], bud:[2000, 20000], tol:[1.1, 1.6], qty:[1, 3], st:5, vit:true}
-};
-const THIEF_ICO = "🥷";
-
-/* ---------- Laden-Stufen ---------- */
-const STAGES = [
-  null,
-  {n:"Garagen-Stand", d:"Opa Ottos Klapptisch in der Garage", lvl:1, cost:0, shelves:3, vit:2, tables:0, staff:1, spawn:1, wage:1, bg:"garage"},
-  {n:"Kiosk an der Ecke", d:"Ein kleiner Kiosk mit Schaufenster", lvl:3, cost:500, shelves:4, vit:4, tables:0, staff:2, spawn:1.5, wage:1.2, bg:"kiosk"},
-  {n:"Kartenladen", d:"Dein erster richtiger Laden mit Spieltisch", lvl:6, cost:6000, shelves:6, vit:8, tables:2, staff:3, spawn:2.2, wage:1.8, bg:"shop"},
-  {n:"Fachgeschäft", d:"Zwei Kassen, Sammler-Ecke, viel Laufkundschaft", lvl:10, cost:35000, shelves:8, vit:12, tables:4, staff:4, spawn:3.1, wage:2.8, bg:"store"},
-  {n:"Sammler-Paradies", d:"Zwei Etagen voller Karten", lvl:15, cost:220000, shelves:10, vit:16, tables:6, staff:5, spawn:4.2, wage:4.5, bg:"paradise"},
-  {n:"Mall-Flagship", d:"Der Laden im großen Einkaufszentrum", lvl:20, cost:1200000, shelves:12, vit:20, tables:8, staff:6, spawn:5.6, wage:7, bg:"mall"},
-  {n:"Kartenpalast", d:"Ganz oben: der berühmteste Kartenladen des Landes", lvl:26, cost:6000000, shelves:14, vit:24, tables:10, staff:6, spawn:7.2, wage:10, bg:"palace"}
-];
-
-/* ---------- Personal (Lohn in € je Minute, mal Stufen-Faktor) ---------- */
-const STAFF = [
-  {k:"cash", n:"Kim", job:"Kassiererin", ico:"👩‍💼", d:"kassiert automatisch (alle 3 Sek.)", lvl:2, wage:.5, hire:60},
-  {k:"clean", n:"Rita", job:"Reinigung", ico:"🧹", d:"räumt Müll weg", lvl:3, wage:.35, hire:80},
-  {k:"fill", n:"Ole", job:"Regal-Auffüller", ico:"🧑‍🔧", d:"packt Lieferungen aus und füllt Regale nach", lvl:4, wage:.6, hire:150},
-  {k:"sec", n:"Bruno", job:"Ladendetektiv", ico:"💂", d:"schnappt Diebe automatisch", lvl:5, wage:.7, hire:250},
-  {k:"buy", n:"Elif", job:"Einkäuferin", ico:"👩‍💻", d:"bestellt nach, wenn das Lager knapp wird", lvl:8, wage:1, hire:600},
-  {k:"pro", n:"Pia", job:"Karten-Expertin", ico:"🧑‍🏫", d:"füllt die Vitrine mit deinen Doppelten zum guten Preis", lvl:11, wage:1.4, hire:1500}
-];
-
-/* ---------- Ausbau (Stufen 0..max) ---------- */
-const UPG = [
-  {k:"cap", n:"Größere Regale", ico:"🗄️", d:"Mehr Ware pro Regal", max:6, cost:l => 120 * Math.pow(2.2, l), lvl:1, eff:l => `${shelfCap(l)} Stück je Regal`},
-  {k:"store", n:"Lager-Ausbau", ico:"🏚️", d:"Mehr Platz im Lager", max:8, cost:l => 150 * Math.pow(2, l), lvl:1, eff:l => `${lagerCap(l)} Stück im Lager`},
-  {k:"scan", n:"Scanner-Kasse", ico:"🧾", d:"Ein Tipp kassiert mehrere Kunden, Kim ist schneller", max:3, cost:l => 300 * Math.pow(3, l), lvl:2, eff:l => `${1 + l} Kunden je Tipp`},
-  {k:"sign", n:"Leuchtreklame", ico:"💡", d:"Mehr Laufkundschaft", max:6, cost:l => 250 * Math.pow(2.3, l), lvl:2, eff:l => `+${l * 15} % Kunden`},
-  {k:"express", n:"Express-Lieferung", ico:"🚚", d:"Lieferungen kommen schneller", max:4, cost:l => 200 * Math.pow(2.5, l), lvl:3, eff:l => `${delivSec(l)} Sek. Lieferzeit`},
-  {k:"comfort", n:"Sitzecke & Musik", ico:"🛋️", d:"Kunden warten länger und geben mehr aus", max:4, cost:l => 400 * Math.pow(2.6, l), lvl:4, eff:l => `+${l * 20} % Geduld, +${l * 4} % Budget`},
-  {k:"trust", n:"Vertrauenskasse", ico:"🫙", d:"Auch ohne Personal wird nachts bezahlt", max:3, cost:l => 500 * Math.pow(3, l), lvl:3, eff:l => `${25 + l * 20} % bezahlen ohne Kassiererin`},
-  {k:"night", n:"Nachtschicht", ico:"🌙", d:"Der Laden läuft länger ohne dich", max:4, cost:l => 800 * Math.pow(2.5, l), lvl:5, eff:l => `bis ${4 + l * 2} Std. offline`},
-  {k:"grade", n:"Grading-Abo", ico:"🔬", d:"Bewertungen gehen schneller", max:3, cost:l => 1000 * Math.pow(3, l), lvl:6, eff:l => `${gradeSec(l)} Sek. je Bewertung`},
-  {k:"table", n:"Spieltische", ico:"🎲", d:"Turnierabende: Startgeld und Ansturm", max:10, cost:l => 1500 * Math.pow(1.9, l), lvl:6, eff:l => `${l} Tische`, stageMax:"tables"}
-];
-const shelfCap = l => [8, 12, 16, 24, 32, 44, 60][l] || 60;
-const lagerCap = l => 80 + l * 80 + (l >= 5 ? (l - 4) * 200 : 0);
-const delivSec = l => [40, 28, 18, 10, 5][l];
-const gradeSec = l => [180, 120, 75, 40][l];
-
-/* ---------- Deko (dauerhaft) ---------- */
-const DECO = [
-  {k:"lights", n:"Lichterkette", ico:"✨", d:"+5 % Budget", cost:300, lvl:2, eff:{bud:.05}},
-  {k:"tree", n:"Weihnachtsbaum", ico:"🎄", d:"+10 % Kunden", cost:900, lvl:3, eff:{spawn:.1}},
-  {k:"snowman", n:"Schneemann Frosti", ico:"⛄", d:"+15 % Geduld", cost:1500, lvl:4, eff:{pat:.15}},
-  {k:"fire", n:"Kamin", ico:"🔥", d:"+5 % Budget, Bewertung erholt sich schneller", cost:4000, lvl:6, eff:{bud:.05, rate:.5}},
-  {k:"bin", n:"Design-Mülleimer", ico:"🗑️", d:"−50 % Müll", cost:2500, lvl:5, eff:{trash:.5}},
-  {k:"deer", n:"Rentier-Schlitten", ico:"🦌", d:"+15 % Kunden", cost:25000, lvl:12, eff:{spawn:.15}},
-  {k:"tv", n:"Riesen-Fernseher mit Football", ico:"📺", d:"+10 % Budget, mehr Fans", cost:60000, lvl:15, eff:{bud:.1}},
-  {k:"star", n:"Goldener Weihnachtsstern", ico:"🌟", d:"+20 % Budget (nur aus dem Kalender)", cost:0, lvl:99, eff:{bud:.2}},
-  {k:"crib", n:"Lebkuchen-Haus", ico:"🏠", d:"+10 % Kunden (nur aus dem Kalender)", cost:0, lvl:99, eff:{spawn:.1}}
-];
-
-/* ---------- Rivalen (erfunden) ---------- */
-const RIVALS = [
-  {n:"Grabbelkiste Gerda", w:900, g:.015, ico:"🧺"},
-  {n:"Holo-Heinz", w:4000, g:.02, ico:"✨"},
-  {n:"Touchdown Tobi", w:15000, g:.025, ico:"🏈"},
-  {n:"Pack-Paradies Paula", w:50000, g:.025, ico:"🎁"},
-  {n:"Die Kartenkammer", w:160000, g:.03, ico:"🏰"},
-  {n:"Nordpol Collectibles", w:450000, g:.03, ico:"❄️"},
-  {n:"Glitzer & Glanz", w:1100000, g:.03, ico:"💎"},
-  {n:"Mega Mint Market", w:2600000, g:.03, ico:"🏬"},
-  {n:"Kartenkönig Karl", w:6000000, g:.035, ico:"👑"}
-];
-
-/* ---------- Football- und Weihnachts-Quiz (Kalender) ---------- */
+/* Quiz für den Kalender */
 const QUIZ = [
   ["Wie viele Punkte gibt ein Touchdown (ohne Extrapunkt)?", ["3", "6", "7"], 1],
   ["Wie viele Spieler hat ein Team gleichzeitig auf dem Feld?", ["9", "11", "12"], 1],
@@ -168,40 +117,47 @@ const QUIZ = [
   ["Wie viele Versuche (Downs) hat die Offense für 10 Yards?", ["3", "4", "5"], 1],
   ["Wie viele Punkte gibt ein Safety?", ["1", "2", "3"], 1],
   ["Wie viele Teams spielen in der NFL?", ["30", "32", "34"], 1],
-  ["Wie viele Viertel hat ein NFL-Spiel?", ["2", "3", "4"], 2],
   ["Wie lange dauert ein Viertel in der NFL?", ["10 Minuten", "12 Minuten", "15 Minuten"], 2],
   ["Welche Trophäe bekommt der Super-Bowl-Sieger?", ["Stanley Cup", "Vince Lombardi Trophy", "Heisman Trophy"], 1],
-  ["Wer wirft in der Regel die Pässe?", ["Quarterback", "Center", "Safety"], 0],
   ["Wie viele Punkte bringt eine Two-Point-Conversion?", ["1", "2", "3"], 1],
   ["Wie lang ist das Spielfeld zwischen den Endzonen?", ["80 Yards", "100 Yards", "120 Yards"], 1],
+  ["In welcher Stadt spielen die Chiefs?", ["Kansas City", "St. Louis", "Denver"], 0],
+  ["Wie heißt das Stadion der Chiefs?", ["Lambeau Field", "Arrowhead Stadium", "Soldier Field"], 1],
+  ["In welcher Division spielen die Chiefs?", ["AFC West", "AFC North", "NFC West"], 0],
+  ["Was ist eine Interception?", ["Ein abgefangener Pass", "Ein Foul", "Ein Lauf-Spielzug"], 0],
   ["Wie viele Rentiere ziehen klassisch den Schlitten (ohne Rudolph)?", ["6", "8", "12"], 1]
 ];
 
-/* ---------- Adventskalender: 24 verschiedene Überraschungen ---------- */
+/* Adventskalender: 24 verschiedene Überraschungen */
 const DOORS = [
   null,
-  {ico:"👴", n:"Opa Ottos Startpaket", d:"100 € und ein Karton Rookie-Packs"},
-  {ico:"✨", n:"Lichterkette", d:"Deko: +5 % Budget deiner Kunden"},
-  {ico:"🧝", n:"Wichtel-Aushilfe", d:"24 Std. kassiert ein Wichtel kostenlos"},
-  {ico:"🃏", n:"Mystery-Karte", d:"Eine seltene Karte für deine Sammlung"},
-  {ico:"🚌", n:"Kundenansturm", d:"30 Min. doppelt so viele Kunden"},
-  {ico:"🥾", n:"Nikolausstiefel", d:"Geld, Pro-Packs und eine Advent-Karte"},
-  {ico:"🎁", n:"Minispiel: Geschenke fangen", d:"Fang so viele Geschenke wie möglich", game:"catch"},
-  {ico:"📦", n:"Gratis-Karton", d:"Ein Karton deiner besten Packs"},
-  {ico:"🎄", n:"Weihnachtsbaum", d:"Deko: +10 % Kunden"},
-  {ico:"❓", n:"Football-Quiz", d:"3 Fragen – jede richtige Antwort zahlt sich aus", game:"quiz"},
-  {ico:"🟢", n:"Advent-Edition", d:"Eine Advent-Karte eines Stars"},
-  {ico:"⛄", n:"Schneemann Frosti", d:"Deko: Kunden warten 15 % länger"},
-  {ico:"✍️", n:"Autogrammstunde", d:"20 Min. Sammler-Ansturm und ein Autogramm"},
-  {ico:"🎡", n:"Minispiel: Glücksrad", d:"Dreh am Rad!", game:"wheel"},
-  {ico:"🏷️", n:"Rabattwoche", d:"24 Std. 25 % Rabatt beim Großhändler"},
-  {ico:"🔬", n:"Grading-Gutscheine", d:"3 kostenlose Bewertungen"},
-  {ico:"🔥", n:"Kamin", d:"Deko: +5 % Budget, Bewertung erholt sich schneller"},
-  {ico:"🦌", n:"Rentier-Express", d:"24 Std. kommen Lieferungen sofort"},
-  {ico:"🌟", n:"Seltene Advent-Edition", d:"Eine nummerierte Advent-Karte /24"},
-  {ico:"🍪", n:"Plätzchenteller", d:"24 Std. doppelte Geduld und +10 % Budget"},
-  {ico:"⛄", n:"Minispiel: Schneeballschlacht", d:"Triff die Schneemänner der Konkurrenz", game:"snow"},
-  {ico:"🎟️", n:"Tombola-Los", d:"Ein Los – vielleicht der Hauptgewinn?"},
+  {ico:"🎁", n:"Start-Geschenk", d:"600 Taler und ein Kickoff-Pack"},
+  {ico:"🎅", n:"Weihnachts-Trikots", d:"Dein Team spielt in Weihnachts-Trikots", cos:"jersey"},
+  {ico:"🥅", n:"Field-Goal-Challenge", d:"5 Kicks, jeder Treffer zahlt sich aus", game:"fg"},
+  {ico:"🏆", n:"Gold-Pack", d:"5 Spieler, mindestens ★★★"},
+  {ico:"🏋️", n:"Trainingslager", d:"Eine zufällige Karte deiner Aufstellung steigt eine Stufe"},
+  {ico:"🥾", n:"Nikolaus", d:"Ein Team-Pack deines Lieblingsteams"},
+  {ico:"❓", n:"Football-Quiz", d:"3 Fragen, jede richtige Antwort zahlt", game:"quiz"},
+  {ico:"❄️", n:"Schnee-Stadion", d:"Ab jetzt schneit es bei deinen Spielen", cos:"snow"},
+  {ico:"🔎", n:"Scout-Wahl", d:"5 verdeckte Karten – du wählst eine", game:"scout"},
+  {ico:"💰", n:"Doppelte Taler", d:"24 Std. doppelte Taler für Siege"},
+  {ico:"🎯", n:"Zielwurf", d:"Wirf den freien Receivern den Ball zu", game:"throw"},
+  {ico:"🎄", n:"Weihnachts-Pack", d:"Mit Weihnachts-Editionen"},
+  {ico:"📣", n:"Fan-Choreo", d:"Die Fans feiern jeden Touchdown mit Choreo", cos:"choreo"},
+  {ico:"🎡", n:"Glücksrad", d:"Dreh am Rad!", game:"wheel"},
+  {ico:"🌟", n:"Weihnachts-Star", d:"Ein Star deines Teams in Weihnachts-Edition"},
+  {ico:"🕵️", n:"KI-Spionage", d:"NOVA vergisst die Hälfte deiner Gewohnheiten"},
+  {ico:"🥅", n:"Field-Goal-Challenge II", d:"Jetzt von weiter weg", game:"fg"},
+  {ico:"🛷", n:"Taler-Schlitten", d:"2.000 Taler"},
+  {ico:"🎯", n:"Zielwurf II", d:"Schneller und schwieriger", game:"throw"},
+  {ico:"🎆", n:"Feuerwerk", d:"Feuerwerk bei jedem Sieg", cos:"fire"},
   {ico:"📝", n:"Wunschzettel", d:"Such dir eins von drei Geschenken aus", game:"wish"},
-  {ico:"👑", n:"Heiligabend", d:"Goldener Stern, Super-Bowl-Box und eine 1/1-Karte"}
+  {ico:"🦌", n:"Rentier-Lieferung", d:"Drei Weihnachts-Packs"},
+  {ico:"❓", n:"Football-Quiz II", d:"Noch mal 3 Fragen", game:"quiz"},
+  {ico:"👑", n:"Heiligabend", d:"Eine Ikonen-Karte deines größten Stars und 3.000 Taler"}
+];
+const WHEEL = [
+  {n:"300 Taler", m:300, c:"#c8202b"}, {n:"Gold-Pack", pack:"gold", c:"#d4a63a"}, {n:"800 Taler", m:800, c:"#1d7a3a"},
+  {n:"Kickoff-Pack", pack:"std", c:"#24427f"}, {n:"1.500 Taler", m:1500, c:"#c8202b"}, {n:"Team-Pack", pack:"team", c:"#7a4a26"},
+  {n:"Elite-Karte", card:"e", c:"#5b2aa0"}, {n:"500 Taler", m:500, c:"#1d7a3a"}
 ];

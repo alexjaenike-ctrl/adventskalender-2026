@@ -1,17 +1,32 @@
 {
-  "name": "Kartenkönig – Der Weihnachts-Kartenladen",
-  "short_name": "Kartenkönig",
-  "description": "Bau deinen kleinen Football-Kartenstand zum größten Kartenladen der Stadt aus – mit Adventskalender.",
+  "name": "Dynasty 26 – Dein NFL-Team",
+  "short_name": "Dynasty 26",
+  "description": "Football-Spiel für nebenbei: Team übernehmen, Packs öffnen, Spielzüge ansagen – gegen eine lernende KI. Mit Adventskalender.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0b1530",
-  "theme_color": "#0b1530",
+  "background_color": "#0a1226",
+  "theme_color": "#0a1226",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
