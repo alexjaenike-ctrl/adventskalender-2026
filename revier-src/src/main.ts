@@ -199,6 +199,6 @@ function drawLogo(): void {
 }
 
 // Offline-Fähigkeit: Service Worker anmelden (klappt nur auf echter Webseite, nicht in jeder Vorschau)
-if ("serviceWorker" in navigator && import.meta.env.PROD) {
+if ("serviceWorker" in navigator && import.meta.env.PROD && window.self === window.top) {
   import("virtual:pwa-register").then(({ registerSW }) => registerSW({ immediate: true })).catch(() => { /* egal */ });
 }
