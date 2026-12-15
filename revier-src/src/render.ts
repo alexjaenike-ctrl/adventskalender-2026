@@ -3,7 +3,7 @@
 import { CONFIG } from "./config";
 import type { Kind } from "./roster";
 import type { Input } from "./input";
-import type { World } from "./world";
+import type { ItemType, World } from "./world";
 
 const BG_OUT = "#2b2540";
 const BG_A = "#f6efe0";
@@ -178,11 +178,31 @@ export class Renderer {
       ctx.setLineDash([]);
     }
 
-    // Tiere
+    // Extras auf der Karte (nur die sichtbaren)
+    for (const it of world.items) {
+      if (it.x < x0 - 1 || it.x > x1 + 2 || it.y < y0 - 1 || it.y > y1 + 2) continue;
+      const grow = Math.min(1, (world.time - it.born) * 3);
+      drawItem(ctx, it.type, it.value, it.x, it.y, time + it.id, grow);
+    }
+
+    // Tiere (mit Effekten: Eis, Blitz, Schild)
     for (const p of world.players) {
       if (!p.alive) continue;
       const px = p.prevX + (p.x - p.prevX) * alpha, py = p.prevY + (p.y - p.prevY) * alpha;
+      if (p.slowT > 0) {
+        ctx.fillStyle = "rgba(160,220,255,0.55)";
+        ctx.beginPath(); ctx.arc(px, py, 0.95, 0, Math.PI * 2); ctx.fill();
+      }
+      if (p.boostT > 0 && dt > 0 && Math.random() < 0.6) {
+        this.particles.push({ x: px - Math.cos(p.angle) * 0.5, y: py - Math.sin(p.angle) * 0.5, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, life: 0, max: 0.35, color: "#ffd84a", size: 0.16 });
+      }
       drawCritter(ctx, px, py, p.angle, p.color, this.kinds.get(p.id) ?? "maus", time + p.id * 0.37, p.isHuman);
+      if (p.shield > 0) {
+        const pulse = 1 + Math.sin(time * 5) * 0.05;
+        ctx.strokeStyle = "rgba(70,150,255,0.9)"; ctx.lineWidth = 0.12;
+        ctx.fillStyle = "rgba(120,190,255,0.22)";
+        ctx.beginPath(); ctx.arc(px, py, 0.98 * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
     }
 
     // Partikel
@@ -279,6 +299,10 @@ export class Renderer {
       this.miniImg = img;
     }
     mc.putImageData(this.miniImg, 0, 0);
+    for (const it of world.items) {
+      mc.fillStyle = it.type === "schatz" ? "#c98f00" : it.type === "blitz" ? "#ffb800" : it.type === "schild" ? "#2f7bff" : "#5bc6ff";
+      mc.fillRect(Math.floor(it.x) - 1, Math.floor(it.y) - 1, 3, 3);
+    }
     for (const p of world.players) {
       if (!p.alive) continue;
       mc.fillStyle = p.isHuman ? "#ffffff" : "#2b2540";
@@ -359,5 +383,76 @@ export function drawCritter(ctx: CanvasRenderingContext2D, x: number, y: number,
   // Nase
   ctx.fillStyle = kind === "frosch" ? dark : "#3a2633";
   ctx.beginPath(); ctx.arc(0.47, 0, kind === "frosch" ? 0.05 : 0.08, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+const ITEM_RING: Record<ItemType, string> = { schatz: "#e0a800", blitz: "#ffb800", schild: "#2f7bff", eis: "#46b8f0" };
+
+/** Ein Extra als runde Plakette, die leicht auf und ab schwebt. Größe ca. 1 Kästchen. */
+export function drawItem(ctx: CanvasRenderingContext2D, type: ItemType, value: number, x: number, y: number, t: number, grow = 1): void {
+  const bob = Math.sin(t * 3) * 0.08;
+  const big = type === "schatz" ? (value >= 1000 ? 1.25 : value >= 500 ? 1.1 : 0.95) : 1;
+  const r = 0.46 * big * grow;
+  if (r <= 0.01) return;
+  // Schatten
+  ctx.fillStyle = "rgba(40,30,60,0.2)";
+  ctx.beginPath(); ctx.ellipse(x, y + 0.36, r * 0.9, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(x, y - 0.1 + bob);
+  // Leuchtring (pulsiert)
+  ctx.strokeStyle = ITEM_RING[type];
+  ctx.globalAlpha = 0.35 + Math.sin(t * 4) * 0.15;
+  ctx.lineWidth = 0.08;
+  ctx.beginPath(); ctx.arc(0, 0, r * 1.35, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = 1;
+  // Plakette
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 0.09; ctx.strokeStyle = ITEM_RING[type];
+  ctx.stroke();
+  ctx.scale(r / 0.46, r / 0.46);
+  if (type === "schatz") {
+    // Truhe
+    ctx.fillStyle = "#a8642a";
+    ctx.fillRect(-0.27, -0.06, 0.54, 0.26);
+    ctx.fillStyle = "#c97c36";
+    ctx.beginPath(); ctx.moveTo(-0.27, -0.06); ctx.lineTo(-0.27, -0.14); ctx.quadraticCurveTo(0, -0.32, 0.27, -0.14); ctx.lineTo(0.27, -0.06); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ffc83d";
+    ctx.fillRect(-0.27, -0.08, 0.54, 0.06);
+    ctx.fillRect(-0.05, -0.1, 0.1, 0.14);
+    if (value >= 1000) { // Funkeln
+      ctx.fillStyle = "#fff6b0";
+      const s = 0.06 + Math.abs(Math.sin(t * 5)) * 0.05;
+      ctx.beginPath(); ctx.moveTo(0.22, -0.3 - s); ctx.lineTo(0.25, -0.3); ctx.lineTo(0.22, -0.3 + s); ctx.lineTo(0.19, -0.3); ctx.closePath(); ctx.fill();
+    }
+  } else if (type === "blitz") {
+    ctx.fillStyle = "#ffc400"; ctx.strokeStyle = "#b37400"; ctx.lineWidth = 0.04;
+    ctx.beginPath();
+    ctx.moveTo(0.06, -0.32); ctx.lineTo(-0.2, 0.04); ctx.lineTo(-0.02, 0.04); ctx.lineTo(-0.08, 0.32); ctx.lineTo(0.2, -0.06); ctx.lineTo(0.02, -0.06); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  } else if (type === "schild") {
+    ctx.fillStyle = "#3d86ff"; ctx.strokeStyle = "#1a4fb8"; ctx.lineWidth = 0.04;
+    ctx.beginPath();
+    ctx.moveTo(0, -0.3); ctx.quadraticCurveTo(0.16, -0.22, 0.25, -0.22); ctx.quadraticCurveTo(0.26, 0.14, 0, 0.32);
+    ctx.quadraticCurveTo(-0.26, 0.14, -0.25, -0.22); ctx.quadraticCurveTo(-0.16, -0.22, 0, -0.3); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.beginPath(); ctx.moveTo(-0.02, -0.22); ctx.quadraticCurveTo(-0.15, -0.15, -0.18, -0.14); ctx.quadraticCurveTo(-0.17, 0.08, -0.02, 0.2); ctx.closePath(); ctx.fill();
+  } else {
+    // Eiskristall
+    ctx.strokeStyle = "#39a9e8"; ctx.lineWidth = 0.06; ctx.lineCap = "round";
+    for (let k = 0; k < 3; k++) {
+      const a = (k * Math.PI) / 3 + 0.3;
+      const cx = Math.cos(a) * 0.28, cy = Math.sin(a) * 0.28;
+      ctx.beginPath(); ctx.moveTo(-cx, -cy); ctx.lineTo(cx, cy); ctx.stroke();
+      for (const sgn of [-1, 1]) {
+        const bx = Math.cos(a) * 0.17 * sgn, by = Math.sin(a) * 0.17 * sgn;
+        ctx.beginPath();
+        ctx.moveTo(bx + Math.cos(a + 0.9 * sgn) * 0.08, by + Math.sin(a + 0.9 * sgn) * 0.08); ctx.lineTo(bx, by);
+        ctx.lineTo(bx + Math.cos(a - 0.9 * sgn) * 0.08, by + Math.sin(a - 0.9 * sgn) * 0.08);
+        ctx.stroke();
+      }
+    }
+  }
   ctx.restore();
 }

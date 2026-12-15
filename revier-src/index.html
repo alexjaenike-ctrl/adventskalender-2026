@@ -23,6 +23,7 @@
   <div class="hud-box right"><small id="hud-goal">Ziel 5 %</small><b id="hud-pct">0%</b></div>
   <div id="goalbar"><div id="goalfill"></div><i class="mark" id="mark1"><span>★</span></i><i class="mark" id="mark2"><span>★★</span></i><i class="mark" id="mark3"><span>★★★</span></i></div>
   <canvas id="mini"></canvas>
+  <div id="hud-fx"></div>
 </div>
 
 <div id="banner" class="hidden"></div>
@@ -32,15 +33,57 @@
     <canvas id="logo-critter" width="240" height="240"></canvas>
     <h1>Revier</h1>
     <p class="lead">Erreiche in <b>60 Sekunden</b> das Flächenziel!</p>
-    <ul class="rules">
-      <li><span>👆</span>Finger auflegen und in eine Richtung ziehen</li>
-      <li><span>🔁</span>Raus aus deinem Revier, Bogen laufen, zurück: Die Fläche gehört dir</li>
-      <li><span>💥</span>Wer in eine fremde Linie läuft, ist matsch, auch du! Locke Gegner in deine Linie</li>
-      <li><span>⭐</span>Ziel erreicht = nächstes Level. Mehr Fläche = mehr Sterne</li>
-    </ul>
     <div class="levels" id="level-list"></div>
     <button id="btn-play" class="big">Level 1 spielen</button>
-    <button id="btn-top" class="ghost">🏆 Bestenliste</button>
+    <button id="btn-daily" class="big alt">📅 Tageskarte<small id="daily-info"></small></button>
+    <div class="menu-grid">
+      <button class="tile" id="btn-looks"><i>🦊</i><span>Tiere</span><b class="badge hidden" id="looks-new">neu</b></button>
+      <button class="tile" id="btn-top"><i>🏆</i><span>Bestenliste</span></button>
+      <button class="tile" id="btn-ach"><i>🎖️</i><span id="ach-count">Erfolge</span></button>
+      <button class="tile" id="btn-help"><i>❓</i><span>So geht's</span></button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-help" class="screen hidden">
+  <div class="card">
+    <h2>So geht's</h2>
+    <ul class="rules">
+      <li><span>👆</span>Finger irgendwo auflegen und in eine Richtung ziehen. Dein Tier läuft immer weiter.</li>
+      <li><span>🔁</span>Raus aus deinem Revier, Bogen laufen, zurück: Alles in deiner Schleife gehört dir.</li>
+      <li><span>💥</span>Wer in eine fremde Linie läuft, ist matsch, auch du! Locke Gegner in deine Linie.</li>
+      <li><span>⭐</span>Erreiche das Flächenziel: nächstes Level. Mehr Fläche = mehr Sterne.</li>
+    </ul>
+    <p class="label">Extras: einkreisen zum Einsammeln</p>
+    <ul class="extras">
+      <li><canvas data-item="schatz" width="96" height="96"></canvas><span><b>Schatz</b> Extrapunkte. Je weiter weg, desto wertvoller.</span></li>
+      <li><canvas data-item="blitz" width="96" height="96"></canvas><span><b>Blitz</b> 4 Sekunden schneller.</span></li>
+      <li><canvas data-item="schild" width="96" height="96"></canvas><span><b>Schild</b> Rettet dich einmal vor dem Matsch.</span></li>
+      <li><canvas data-item="eis" width="96" height="96"></canvas><span><b>Eis</b> Alle anderen 3 Sekunden langsamer.</span></li>
+    </ul>
+    <p class="sub">Achtung: Auch Gegner können Extras einkreisen!</p>
+    <button id="btn-help-back" class="big">Los geht's</button>
+  </div>
+</section>
+
+<section id="screen-looks" class="screen hidden">
+  <div class="card">
+    <h2>Tiere &amp; Farben</h2>
+    <canvas id="look-preview" width="240" height="240"></canvas>
+    <p class="look-name" id="look-name"></p>
+    <div class="animal-grid" id="animal-grid"></div>
+    <div class="color-row" id="color-row"></div>
+    <p class="hint" id="look-hint"></p>
+    <button id="btn-looks-back" class="big">Fertig</button>
+  </div>
+</section>
+
+<section id="screen-ach" class="screen hidden">
+  <div class="card">
+    <h2>🎖️ Erfolge</h2>
+    <p class="sub" id="ach-sub"></p>
+    <ul class="achlist" id="ach-list"></ul>
+    <button id="btn-ach-back" class="big">Zurück</button>
   </div>
 </section>
 
@@ -62,6 +105,7 @@
     <p class="label">Punkte</p>
     <p class="score" id="end-score">0</p>
     <p class="record" id="end-record"></p>
+    <div class="news" id="end-news"></div>
     <p class="label">Rangliste der Runde</p>
     <ol class="roundrank" id="end-rank-list"></ol>
     <button id="btn-next" class="big">Weiter</button>

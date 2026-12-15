@@ -27,6 +27,24 @@ export const CONFIG = {
     perCell: 10,            // Punkte pro erobertem Kästchen
     killBonus: 500,         // Bonuspunkte für jeden rausgeworfenen Gegner
   },
+  items: {
+    startCount: 7,          // so viele Extras liegen zu Rundenbeginn auf der Karte
+    maxCount: 9,            // höchstens so viele gleichzeitig
+    respawnSec: 5,          // alle paar Sekunden kommt ein neues dazu
+    minDistToPlayers: 5,    // Abstand zu den Tieren beim Erscheinen
+    weights: { schatz: 50, blitz: 18, schild: 14, eis: 18 }, // wie oft welches Extra kommt
+    // Wertvolles liegt weiter weg: 0 = beim Startpunkt, 1 = weitester Kartenwinkel
+    minDist: { schatz: 0, blitz: 0.25, eis: 0.25, schild: 0.45 },
+    treasure: [             // Schatzwert je nach Entfernung
+      { upTo: 0.35, value: 200 },
+      { upTo: 0.65, value: 500 },
+      { upTo: 9,    value: 1000 },
+    ],
+    boostSec: 4,            // Blitz: so lange schneller …
+    boostFactor: 1.45,      // … und zwar um diesen Faktor
+    iceSec: 3,              // Eis: so lange sind alle anderen langsamer …
+    iceFactor: 0.5,         // … und zwar halb so schnell
+  },
   view: {
     cellsAcross: 19,        // so viele Kästchen sieht man in der Breite
     maxPixelRatio: 2,       // Bildschärfe nach oben begrenzen (spart Akku auf sehr scharfen Displays)

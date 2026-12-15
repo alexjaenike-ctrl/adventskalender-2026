@@ -223,11 +223,12 @@ export class BotBrain {
     let x = p.x, y = p.y, ang = p.angle;
     const maxTurn = CONFIG.player.turnRate * dt;
     const startCell = world.idx(Math.floor(x), Math.floor(y));
+    const sp = world.speedOf(p);
     for (let k = 0; k < steps; k++) {
       const diff = Math.atan2(Math.sin(target - ang), Math.cos(target - ang));
       ang += Math.max(-maxTurn, Math.min(maxTurn, diff));
-      x = Math.min(world.w - 0.5, Math.max(0.5, x + Math.cos(ang) * p.speed * dt));
-      y = Math.min(world.h - 0.5, Math.max(0.5, y + Math.sin(ang) * p.speed * dt));
+      x = Math.min(world.w - 0.5, Math.max(0.5, x + Math.cos(ang) * sp * dt));
+      y = Math.min(world.h - 0.5, Math.max(0.5, y + Math.sin(ang) * sp * dt));
       const i = world.idx(Math.floor(x), Math.floor(y));
       if (i === startCell) continue;
       // Wer schon heim ins eigene Revier kommt, ist sicher
