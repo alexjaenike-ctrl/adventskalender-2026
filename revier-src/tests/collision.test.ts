@@ -70,39 +70,42 @@ describe("Linienberührung", () => {
     expect(world.over).toBe(false);
   });
 
-  it("ein Gegner berührt meine Linie: Runde vorbei, Punkte bleiben", () => {
+  it("ein Gegner läuft in meine Linie: ER ist matsch, ich bekomme den Bonus", () => {
     const { world, me } = setup();
     const bot = world.addPlayer({ name: "Bot", color: "#08f", x: 25.5, y: 30.5, angle: UP });
     runUntil(world, me, RIGHT, () => me.x > 25.5);
-    me.targetAngle = DOWN; // ich laufe weiter, der Gegner kommt von unten
+    me.targetAngle = DOWN; // ich laufe weiter, der Gegner kommt von unten in meine Linie
     bot.targetAngle = UP;
-    for (let t = 0; t < 5 && !world.over; t += DT) world.step(DT);
-    expect(world.over).toBe(true);
-    expect(world.overReason).toBe("cut");
-    expect(world.overKiller).toBe(bot.id);
-  });
-
-  it("ich kreuze die Linie eines Gegners: er fliegt raus, Revier frei, Bonus für mich", () => {
-    const world = new World({ width: 40, height: 40, seed: 1, duration: 999 });
-    const me = world.addPlayer({ name: "Ich", color: "#f80", isHuman: true, x: 10.5, y: 18.5, angle: RIGHT });
-    const bot = world.addPlayer({ name: "Bot", color: "#08f", x: 20.5, y: 25.5, angle: UP });
-    // Der Gegner zieht eine senkrechte Linie bei x=20 nach oben, ich laufe waagerecht bei y=18 hindurch
-    bot.targetAngle = UP;
-    runUntil(world, me, RIGHT, () => !bot.alive, 3);
+    for (let t = 0; t < 5 && bot.alive; t += DT) world.step(DT);
     expect(bot.alive).toBe(false);
     expect(me.alive).toBe(true);
+    expect(world.over).toBe(false);
     expect(me.kills).toBe(1);
     expect(world.score(me)).toBeGreaterThanOrEqual(CONFIG.score.killBonus);
     expect(world.owner.includes(bot.id)).toBe(false);
     expect(world.trail.includes(bot.id)).toBe(false);
     const death = world.drainEvents().find(e => e.type === "death");
-    expect(death).toMatchObject({ playerId: bot.id, killerId: me.id, cause: "cut" });
+    expect(death).toMatchObject({ playerId: bot.id, killerId: me.id, cause: "crash" });
+  });
+
+  it("ich laufe in die Linie eines Gegners: ICH bin matsch, Runde vorbei", () => {
+    const world = new World({ width: 40, height: 40, seed: 1, duration: 999 });
+    const me = world.addPlayer({ name: "Ich", color: "#f80", isHuman: true, x: 10.5, y: 18.5, angle: RIGHT });
+    const bot = world.addPlayer({ name: "Bot", color: "#08f", x: 20.5, y: 25.5, angle: UP });
+    // Der Gegner zieht eine senkrechte Linie bei x=20 nach oben, ich laufe waagerecht bei y=18 hinein
+    bot.targetAngle = UP;
+    runUntil(world, me, RIGHT, () => world.over, 3);
+    expect(world.over).toBe(true);
+    expect(world.overReason).toBe("crash");
+    expect(world.overKiller).toBe(bot.id);
+    expect(bot.alive).toBe(true);
+    expect(bot.kills).toBe(1);
   });
 
   it("ein rausgeworfener Gegner startet nach 3 Sekunden neu", () => {
     const { world, me } = setup();
     const bot = world.addPlayer({ name: "Bot", color: "#08f", x: 30.5, y: 30.5 });
-    world.kill(bot, me, "cut");
+    world.kill(bot, me, "crash");
     expect(bot.alive).toBe(false);
     run(world, me, RIGHT, CONFIG.bots.respawnSec - 0.2);
     expect(bot.alive).toBe(false);

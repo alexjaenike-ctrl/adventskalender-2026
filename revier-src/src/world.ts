@@ -5,7 +5,8 @@ import { traceCells } from "./trace";
 import { Rng } from "./rng";
 import { BotBrain } from "./bot";
 
-export type DeathCause = "self" | "cut" | "territory";
+// self = über eigene Linie, crash = in eine fremde Linie gelaufen, territory = ganzes Revier verloren
+export type DeathCause = "self" | "crash" | "territory";
 
 export interface Player {
   id: number;              // 1, 2, 3 … (0 heißt im Raster "frei")
@@ -191,10 +192,10 @@ export class World {
           return;
         }
       } else {
-        // Fremde Linie gekreuzt: Der andere fliegt raus!
-        const victim = this.players[t - 1];
-        this.kill(victim, p, "cut");
-        if (this.over) return;
+        // In eine fremde Linie gelaufen: Wer reinläuft, ist matsch!
+        // Der Besitzer der Linie bekommt den Rauswurf gutgeschrieben.
+        this.kill(p, this.players[t - 1], "crash");
+        return;
       }
     }
     if (this.owner[i] === p.id) {

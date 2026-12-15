@@ -13,16 +13,17 @@
 <meta name="apple-mobile-web-app-title" content="Revier">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <script type="module" crossorigin src="./assets/index-CROCkwCP.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-ByPmN23O.css">
+  <script type="module" crossorigin src="./assets/index-BUcD48wo.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BnoIN8tS.css">
 <link rel="manifest" href="./manifest.webmanifest"></head>
 <body>
 <canvas id="game"></canvas>
 
 <div id="hud" class="hidden">
-  <div class="hud-box left"><small>Punkte</small><b id="hud-score">0</b></div>
+  <div class="hud-box left"><small id="hud-level">Level 1</small><b id="hud-score">0</b></div>
   <div class="hud-box timer" id="hud-timer">60</div>
-  <div class="hud-box right"><small>Fläche</small><b id="hud-pct">0%</b></div>
+  <div class="hud-box right"><small id="hud-goal">Ziel 5 %</small><b id="hud-pct">0%</b></div>
+  <div id="goalbar"><div id="goalfill"></div><i class="mark" id="mark1"><span>★</span></i><i class="mark" id="mark2"><span>★★</span></i><i class="mark" id="mark3"><span>★★★</span></i></div>
   <canvas id="mini"></canvas>
 </div>
 
@@ -32,30 +33,42 @@
   <div class="card">
     <canvas id="logo-critter" width="240" height="240"></canvas>
     <h1>Revier</h1>
-    <p class="lead">Erobere in <b>60 Sekunden</b> so viel Fläche wie möglich.</p>
+    <p class="lead">Erreiche in <b>60 Sekunden</b> das Flächenziel!</p>
     <ul class="rules">
       <li><span>👆</span>Finger auflegen und in eine Richtung ziehen</li>
       <li><span>🔁</span>Raus aus deinem Revier, Bogen laufen, zurück: Die Fläche gehört dir</li>
-      <li><span>⚠️</span>Wird deine offene Linie berührt, ist die Runde vorbei</li>
-      <li><span>✂️</span>Kreuze fremde Linien: Gegner fliegt raus, du bekommst Bonus</li>
+      <li><span>💥</span>Wer in eine fremde Linie läuft, ist matsch, auch du! Locke Gegner in deine Linie</li>
+      <li><span>⭐</span>Ziel erreicht = nächstes Level. Mehr Fläche = mehr Sterne</li>
     </ul>
-    <button id="btn-play" class="big">Spielen</button>
-    <p class="best" id="start-best"></p>
+    <div class="levels" id="level-list"></div>
+    <button id="btn-play" class="big">Level 1 spielen</button>
+    <button id="btn-top" class="ghost">🏆 Bestenliste</button>
+  </div>
+</section>
+
+<section id="screen-top" class="screen hidden">
+  <div class="card">
+    <h2>🏆 Bestenliste</h2>
+    <p class="sub">Deine 10 besten Runden auf diesem Handy</p>
+    <ol class="toplist" id="top-list"></ol>
+    <button id="btn-top-back" class="big">Zurück</button>
   </div>
 </section>
 
 <section id="screen-end" class="screen hidden">
   <div class="card">
     <p class="reason" id="end-reason"></p>
+    <p class="level-result" id="end-level"></p>
+    <div class="stars-big" id="end-stars"></div>
+    <p class="goal-line" id="end-goal"></p>
     <p class="label">Punkte</p>
     <p class="score" id="end-score">0</p>
     <p class="record" id="end-record"></p>
-    <div class="stats">
-      <div><small>Platz</small><b id="end-rank">1</b></div>
-      <div><small>Fläche</small><b id="end-pct">0%</b></div>
-      <div><small>Rauswürfe</small><b id="end-kills">0</b></div>
-    </div>
-    <button id="btn-again" class="big">Nochmal</button>
+    <p class="label">Rangliste der Runde</p>
+    <ol class="roundrank" id="end-rank-list"></ol>
+    <button id="btn-next" class="big">Weiter</button>
+    <button id="btn-again" class="big alt">Nochmal</button>
+    <button id="btn-menu" class="ghost">Levelauswahl</button>
   </div>
 </section>
 

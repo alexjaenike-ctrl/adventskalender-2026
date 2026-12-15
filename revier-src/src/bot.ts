@@ -1,12 +1,15 @@
 // COMPUTERGEGNER
-// Jeder Gegner macht kleine Ausflüge: raus aus dem Revier, ein Stück zur Seite, und wieder heim.
-// Wird es gefährlich (anderes Tier nah an seiner Linie) oder die Linie zu lang, kehrt er um.
-// Je nach Persönlichkeit sind die Ausflüge klein (vorsichtig) oder groß (gierig),
-// und manche jagen fremde Linien (angriffslustig).
+// Regel: Wer in eine fremde Linie läuft, ist matsch. Für die Gegner sind fremde Linien also Wände.
+// Jeder Gegner macht Ausflüge: raus aus dem Revier, ein Stück zur Seite, und wieder heim.
+// Ist die Linie zu lang oder wird es eng, kehrt er per Wegsuche heim – um alle Linien herum.
+//   vorsichtig:     kleine Ausflüge, kehrt früh um
+//   gierig:         große Bögen
+//   angriffslustig: läuft auf fremdes Revier zu und schneidet anderen den Weg ab,
+//                   damit sie in seine Linie laufen
 import { BOT_STYLES, CONFIG, type BotStyle } from "./config";
 import type { Player, World } from "./world";
 
-type Mode = "home" | "out" | "return" | "hunt";
+type Mode = "home" | "out" | "return" | "cutoff";
 interface Pt { x: number; y: number }
 
 export class BotBrain {
@@ -15,45 +18,45 @@ export class BotBrain {
   private waypoints: Pt[] = [];
   private target: Pt | null = null;
   private thinkTimer = 0;
-  private huntCell = -1;
+  private cutoffTime = 0;
+  private cooldown = 0;
 
   constructor(style: BotStyle) { this.style = style; }
 
-  reset(): void { this.mode = "home"; this.waypoints = []; this.target = null; this.thinkTimer = 0; this.huntCell = -1; }
+  reset(): void { this.mode = "home"; this.waypoints = []; this.target = null; this.thinkTimer = 0; this.cutoffTime = 0; this.cooldown = 0; }
 
   think(world: World, p: Player, dt: number): void {
     const s = BOT_STYLES[this.style];
-    const cx = Math.floor(p.x), cy = Math.floor(p.y);
-    const onHome = world.owner[world.idx(cx, cy)] === p.id;
+    const onHome = world.owner[world.idx(Math.floor(p.x), Math.floor(p.y))] === p.id;
+    this.cooldown -= dt;
 
     // Daheim und ohne Linie: neuen Ausflug planen
-    if (onHome && p.trail.length === 0 && (this.mode === "return" || this.mode === "home" || this.mode === "hunt")) {
-      this.plan(world, p);
-    }
+    if (onHome && p.trail.length === 0 && this.mode !== "out") this.plan(world, p);
 
     this.thinkTimer -= dt;
     if (this.thinkTimer <= 0) {
       this.thinkTimer = 0.1;
-      if (p.trail.length > 0) {
-        if (this.mode !== "return" && (p.trail.length > s.maxTrail || this.inDanger(world, p, s.dangerRadius))) {
-          this.mode = "return";
-        }
-        if (this.mode === "return") this.target = this.pathTo(world, p, i => world.owner[i] === p.id);
+      if (p.trail.length > 0 && this.mode !== "return" && this.mode !== "cutoff") {
+        if (p.trail.length > s.maxTrail || this.foreignTrailNear(world, p, s.dangerRadius)) this.mode = "return";
       }
-      // Fremde Linie in Reichweite? Angreifen!
-      if (s.huntRadius > 0 && this.mode !== "return" && p.trail.length < s.maxTrail / 2) {
-        const c = this.findEnemyTrail(world, p, s.huntRadius);
-        if (c >= 0) { this.mode = "hunt"; this.huntCell = c; }
-      }
-      if (this.mode === "hunt") {
-        if (this.huntCell < 0 || world.trail[this.huntCell] === 0 || world.trail[this.huntCell] === p.id) {
-          this.mode = p.trail.length > 0 ? "return" : "home";
-          this.huntCell = -1;
-          if (this.mode === "return") this.target = this.pathTo(world, p, i => world.owner[i] === p.id);
-        } else {
-          const hc = this.huntCell;
-          this.target = this.pathTo(world, p, i => i === hc);
+      // Angriffslustig: einem anderen Tier vor die Nase laufen
+      if (s.huntRadius > 0 && this.mode !== "return" && this.cooldown <= 0 && p.trail.length < s.maxTrail * 0.6) {
+        const victim = this.findVictim(world, p, s.huntRadius);
+        if (victim) {
+          this.mode = "cutoff";
+          this.cutoffTime = 1.4;
+          this.cooldown = 4;
+          this.target = { x: victim.x + Math.cos(victim.angle) * 3.5, y: victim.y + Math.sin(victim.angle) * 3.5 };
         }
+      }
+      if (this.mode === "cutoff") {
+        this.cutoffTime -= 0.1;
+        if (this.cutoffTime <= 0) this.mode = p.trail.length > 0 ? "return" : "home";
+      }
+      if (this.mode === "return") {
+        const t = this.pathTo(world, p, i => world.owner[i] === p.id);
+        this.target = t;
+        if (!t) this.target = null; // eingesperrt: einfach sicher weiterlaufen und hoffen
       }
     }
 
@@ -67,21 +70,34 @@ export class BotBrain {
       }
     }
 
-    if (this.target) {
-      const desired = Math.atan2(this.target.y - p.y, this.target.x - p.x);
-      p.targetAngle = this.avoidOwnTrail(world, p, desired);
-    }
+    const desired = this.target ? Math.atan2(this.target.y - p.y, this.target.x - p.x) : p.angle;
+    const safe = this.safeAngle(world, p, desired);
+    if (safe === null) {
+      // Alles voraus ist gefährlich: Heimweg neu suchen
+      if (this.mode === "out" || this.mode === "cutoff") this.mode = "return";
+      p.targetAngle = desired;
+    } else p.targetAngle = safe;
   }
 
   private plan(world: World, p: Player): void {
     const s = BOT_STYLES[this.style];
     const rng = world.rng;
-    // Mittelpunkt des Reviers – wir laufen grob von ihm weg nach außen
+    // Mittelpunkt des eigenen Reviers – grob von ihm weg nach außen laufen
     let sx = 0, sy = 0, n = 0;
     for (let i = 0; i < world.owner.length; i++) if (world.owner[i] === p.id) { sx += i % world.w; sy += Math.floor(i / world.w); n++; }
     const mx = n ? sx / n + 0.5 : p.x, my = n ? sy / n + 0.5 : p.y;
     let dir = Math.hypot(p.x - mx, p.y - my) > 0.8 ? Math.atan2(p.y - my, p.x - mx) : rng.range(-Math.PI, Math.PI);
     dir += rng.range(-0.7, 0.7);
+    // Angriffslustige laufen oft auf ein anderes Tier zu, um ihm Revier abzunehmen
+    if (this.style === "angriffslustig" && rng.next() < 0.6) {
+      let best: Player | null = null, bestD = Infinity;
+      for (const o of world.players) {
+        if (o === p || !o.alive) continue;
+        const d = Math.hypot(o.x - p.x, o.y - p.y) * (o.isHuman ? 0.7 : 1);
+        if (d < bestD) { bestD = d; best = o; }
+      }
+      if (best && bestD < 30) dir = Math.atan2(best.y - p.y, best.x - p.x) + rng.range(-0.4, 0.4);
+    }
     // Von der Wand weg drehen, wenn sie zu nah ist
     const margin = 4;
     const lookX = p.x + Math.cos(dir) * 8, lookY = p.y + Math.sin(dir) * 8;
@@ -107,17 +123,27 @@ export class BotBrain {
     this.target = A;
   }
 
-  private inDanger(world: World, p: Player, radius: number): boolean {
-    for (const o of world.players) {
-      if (o === p || !o.alive) continue;
-      if (Math.hypot(o.x - p.x, o.y - p.y) < radius) return true;
-      for (let k = 0; k < p.trail.length; k += 3) {
-        const c = p.trail[k];
-        const tx = (c % world.w) + 0.5, ty = Math.floor(c / world.w) + 0.5;
-        if (Math.hypot(o.x - tx, o.y - ty) < radius * 0.8) return true;
-      }
+  /** Liegt eine fremde Linie gefährlich nah vor dem Kopf? */
+  private foreignTrailNear(world: World, p: Player, radius: number): boolean {
+    const r = Math.ceil(radius);
+    const cx = Math.floor(p.x), cy = Math.floor(p.y);
+    for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+      if (!world.inMap(x, y)) continue;
+      const t = world.trail[world.idx(x, y)];
+      if (t !== 0 && t !== p.id && Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) <= radius) return true;
     }
     return false;
+  }
+
+  /** Ein anderes Tier mit offener Linie in der Nähe, dem man den Weg abschneiden kann. */
+  private findVictim(world: World, p: Player, radius: number): Player | null {
+    let best: Player | null = null, bestD = Infinity;
+    for (const o of world.players) {
+      if (o === p || !o.alive || o.trail.length < 3) continue;
+      const d = Math.hypot(o.x - p.x, o.y - p.y) * (o.isHuman ? 0.8 : 1);
+      if (d < radius && d < bestD) { bestD = d; best = o; }
+    }
+    return best;
   }
 
   private blocked: Uint8Array | null = null;
@@ -125,12 +151,12 @@ export class BotBrain {
   private queue: Int32Array | null = null;
 
   /**
-   * Wegsuche (Breitensuche im Raster) zum nächsten Zielkästchen, ohne die eigene Linie zu berühren.
-   * Zuerst mit einem Kästchen Sicherheitsabstand zur Linie, notfalls ohne. Liefert einen Punkt
+   * Wegsuche (Breitensuche im Raster) zum nächsten Zielkästchen, ohne eine Linie zu berühren.
+   * Zuerst mit einem Kästchen Sicherheitsabstand, notfalls ohne. Liefert einen Punkt
    * ein Stück voraus auf dem Weg, damit das Tier weich lenkt.
    */
   private pathTo(world: World, p: Player, goal: (i: number) => boolean): Pt | null {
-    return this.bfs(world, p, goal, true) ?? this.bfs(world, p, goal, false) ?? this.target;
+    return this.bfs(world, p, goal, true) ?? this.bfs(world, p, goal, false);
   }
 
   private bfs(world: World, p: Player, goal: (i: number) => boolean, keepDistance: boolean): Pt | null {
@@ -140,19 +166,20 @@ export class BotBrain {
     }
     const blocked = this.blocked, prev = this.prev!, queue = this.queue!;
     blocked.fill(0); prev.fill(-1);
-    const grace = CONFIG.player.selfGraceCells + 1;
-    const len = p.trail.length;
-    for (let k = 0; k < len - grace; k++) {
-      const c = p.trail[k];
+    const block = (c: number) => {
       blocked[c] = 1;
-      if (keepDistance) {
-        const x = c % w, y = (c - x) / w;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          const xx = x + dx, yy = y + dy;
-          if (xx >= 0 && yy >= 0 && xx < w && yy < h) blocked[yy * w + xx] = 1;
-        }
+      if (!keepDistance) return;
+      const x = c % w, y = (c - x) / w;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < w && yy < h) blocked[yy * w + xx] = 1;
       }
-    }
+    };
+    // Eigene Linie (ohne die letzten paar Kästchen) und alle fremden Linien sind Wände
+    const grace = CONFIG.player.selfGraceCells + 1;
+    for (let k = 0; k < p.trail.length - grace; k++) block(p.trail[k]);
+    for (const o of world.players) if (o !== p && o.alive) for (const c of o.trail) block(c);
+
     const start = world.idx(Math.floor(p.x), Math.floor(p.y));
     blocked[start] = 0;
     let head = 0, tail = 0;
@@ -165,12 +192,11 @@ export class BotBrain {
       const nb = [x > 0 ? c - 1 : -1, x < w - 1 ? c + 1 : -1, c - w, c + w];
       for (const m of nb) {
         if (m < 0 || m >= n || prev[m] !== -1) continue;
-        if (blocked[m] && !(goal(m) && world.trail[m] !== p.id)) continue;
+        if (blocked[m] && !(goal(m) && world.trail[m] === 0)) continue;
         prev[m] = c; queue[tail++] = m;
       }
     }
     if (found < 0) return null;
-    // Weg zurückverfolgen und einen Punkt 2 Kästchen voraus wählen
     const path: number[] = [];
     for (let c = found; c !== start; c = prev[c]) path.push(c);
     path.reverse();
@@ -178,35 +204,39 @@ export class BotBrain {
     return { x: (pick % w) + 0.5, y: Math.floor(pick / w) + 0.5 };
   }
 
-  private findEnemyTrail(world: World, p: Player, radius: number): number {
-    const r = Math.ceil(radius);
-    const cx = Math.floor(p.x), cy = Math.floor(p.y);
-    let best = -1, bestD = Infinity;
-    for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
-      if (!world.inMap(x, y)) continue;
-      const i = world.idx(x, y);
-      const t = world.trail[i];
-      if (t === 0 || t === p.id) continue;
-      const d = Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y);
-      if (d <= radius && d < bestD) { bestD = d; best = i; }
-    }
-    return best;
-  }
-
-  /** Prüft ein paar Richtungen und wählt die erste, die nicht in die eigene Linie führt. */
-  private avoidOwnTrail(world: World, p: Player, desired: number): number {
-    const offsets = [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4];
+  /**
+   * Prüft Richtungen rund um die Wunschrichtung. Für jede wird der echte Bogen, den das Tier
+   * beim Lenken läuft, ein kurzes Stück vorausberechnet. Gewählt wird die erste Richtung,
+   * deren Bogen in keine Linie führt.
+   */
+  private safeAngle(world: World, p: Player, desired: number): number | null {
+    const offsets = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, Math.PI];
     for (const off of offsets) {
       const a = desired + off;
-      let safe = true;
-      for (const d of [0.7, 1.4, 2.1]) {
-        const x = Math.floor(p.x + Math.cos(a) * d), y = Math.floor(p.y + Math.sin(a) * d);
-        if (!world.inMap(x, y)) continue;
-        const i = world.idx(x, y);
-        if (world.trail[i] === p.id && p.trail.length - world.trailIdx[i] > CONFIG.player.selfGraceCells) { safe = false; break; }
-      }
-      if (safe) return a;
+      if (this.arcSafe(world, p, a)) return a;
     }
-    return desired;
+    return null;
+  }
+
+  private arcSafe(world: World, p: Player, target: number): boolean {
+    const dt = 1 / 30, steps = 16; // gut eine halbe Sekunde voraus
+    let x = p.x, y = p.y, ang = p.angle;
+    const maxTurn = CONFIG.player.turnRate * dt;
+    const startCell = world.idx(Math.floor(x), Math.floor(y));
+    for (let k = 0; k < steps; k++) {
+      const diff = Math.atan2(Math.sin(target - ang), Math.cos(target - ang));
+      ang += Math.max(-maxTurn, Math.min(maxTurn, diff));
+      x = Math.min(world.w - 0.5, Math.max(0.5, x + Math.cos(ang) * p.speed * dt));
+      y = Math.min(world.h - 0.5, Math.max(0.5, y + Math.sin(ang) * p.speed * dt));
+      const i = world.idx(Math.floor(x), Math.floor(y));
+      if (i === startCell) continue;
+      // Wer schon heim ins eigene Revier kommt, ist sicher
+      if (world.owner[i] === p.id && world.trail[i] === 0) return true;
+      const t = world.trail[i];
+      if (t === 0) continue;
+      if (t !== p.id) return false;
+      if (p.trail.length - world.trailIdx[i] > CONFIG.player.selfGraceCells) return false;
+    }
+    return true;
   }
 }

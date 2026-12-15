@@ -19,8 +19,7 @@ export const CONFIG = {
     selfGraceCells: 3,      // die letzten paar Kästchen der eigenen Linie lösen beim Umdrehen noch kein Aus aus
   },
   bots: {
-    count: 2,               // Anzahl Computergegner (Etappe 1: 2)
-    speed: 6.0,
+    speed: 6.0,             // Grundtempo der Gegner (wird in höheren Leveln etwas schneller)
     respawnSec: 3,          // Wartezeit bis zum Neustart nach dem Rauswurf
     minSpawnDistance: 14,   // so weit weg vom Spieler tauchen Gegner wieder auf
   },
@@ -38,6 +37,23 @@ export const CONFIG = {
   },
 } as const;
 
+// LEVEL: Jedes Level hat ein Flächenziel (in % der Karte) und eine Anzahl Gegner.
+// Sterne: ★ = Ziel erreicht, ★★ = Ziel × 1,4, ★★★ = Ziel × 1,8 (größte Fläche während der Runde zählt).
+export const LEVELS = {
+  first: [
+    { goal: 5,  bots: 2 },  // Level 1
+    { goal: 7,  bots: 3 },  // Level 2
+    { goal: 8,  bots: 3 },  // Level 3
+    { goal: 9,  bots: 4 },  // Level 4
+    { goal: 10, bots: 5 },  // Level 5
+  ],
+  goalStep: 1,              // danach: Ziel +1 % pro Level …
+  maxGoal: 30,              // … bis höchstens 30 %
+  botSpeedStep: 0.02,       // Gegner ab Level 6 pro Level 2 % schneller …
+  maxBotSpeedBonus: 0.2,    // … bis höchstens 20 % schneller
+  starFactors: [1, 1.4, 1.8],
+};
+
 // Die Persönlichkeiten der Computergegner
 export type BotStyle = "vorsichtig" | "gierig" | "angriffslustig";
 
@@ -45,10 +61,10 @@ export const BOT_STYLES: Record<BotStyle, {
   outMin: number; outMax: number;     // wie weit der Gegner aus seinem Revier läuft
   sideMin: number; sideMax: number;   // wie breit sein Bogen wird
   maxTrail: number;                   // ab dieser Linienlänge kehrt er sicher um
-  dangerRadius: number;               // so nah darf ein anderes Tier an seine Linie, bevor er heimkehrt
-  huntRadius: number;                 // in diesem Abstand jagt er fremde Linien (0 = nie)
+  dangerRadius: number;               // so nah darf eine fremde Linie kommen, bevor er lieber heimkehrt
+  huntRadius: number;                 // in diesem Abstand schneidet er anderen den Weg ab (0 = nie)
 }> = {
   vorsichtig:     { outMin: 3, outMax: 6,  sideMin: 3, sideMax: 6,  maxTrail: 26, dangerRadius: 7, huntRadius: 0 },
-  gierig:         { outMin: 6, outMax: 12, sideMin: 5, sideMax: 11, maxTrail: 60, dangerRadius: 4, huntRadius: 2.5 },
-  angriffslustig: { outMin: 4, outMax: 8,  sideMin: 3, sideMax: 7,  maxTrail: 34, dangerRadius: 5, huntRadius: 7 },
+  gierig:         { outMin: 6, outMax: 12, sideMin: 5, sideMax: 11, maxTrail: 60, dangerRadius: 3, huntRadius: 0 },
+  angriffslustig: { outMin: 4, outMax: 9,  sideMin: 3, sideMax: 7,  maxTrail: 40, dangerRadius: 2, huntRadius: 9 },
 };
