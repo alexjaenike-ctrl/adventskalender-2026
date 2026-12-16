@@ -112,10 +112,21 @@ function startMatch(level: LevelDef, resume?: MatchSave): void {
 }
 
 function startLevel(level: LevelDef): void {
-  const s = M.load();
-  if (s.resume && !confirm("Deine angefangene Partie wird dann gelöscht. Trotzdem neu starten?")) return;
-  M.saveResume(null);
-  startMatch(level);
+  const go = () => { M.saveResume(null); startMatch(level); };
+  if (!M.load().resume) { go(); return; }
+  ask("Du hast noch eine angefangene Partie. Wenn du neu startest, wird sie gelöscht.", "Neu starten", go);
+}
+
+/** Eigene Rückfrage (Browser-Dialoge sind in Vorschauen gesperrt) */
+function ask(text: string, yes: string, onYes: () => void): void {
+  const sheet = $("s-sheet");
+  sheet.innerHTML = `<div class="sheet-in"><p class="desc">${text}</p>
+    <button class="btn" id="ask-yes">${yes}</button><button class="btn grey small" id="ask-no">Abbrechen</button></div>`;
+  sheet.classList.remove("hidden");
+  const close = () => sheet.classList.add("hidden");
+  sheet.onclick = e => { if (e.target === sheet) close(); };
+  $("ask-no").addEventListener("click", close);
+  $("ask-yes").addEventListener("click", () => { close(); onYes(); });
 }
 
 function resumeMatch(): void {
