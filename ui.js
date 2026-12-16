@@ -3,7 +3,7 @@
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
-let TAB = "home", lastHTML = "", posFilter = "all";
+let TAB = "home", lastHTML = "", posFilter = "all", richOnly = true;
 
 /* ---------- Ton & Vibration ---------- */
 let AC = null;
@@ -44,7 +44,8 @@ const POSI = {QB:"🎯", RB:"💨", WR:"🙌", TE:"🧱", OL:"🛡️", DL:"🦍
 function cardHTML(k, o = {}) {
   const pi = cpi(k), ed = ced(k), p = PLAYERS[pi], T = TEAM[p.t], c = S.cards[k], fav = p.t === S.fav;
   const ovr = c ? cardOvr(k) : p.ovr + ED[ed].plus, lv = c ? c.lvl : 1;
-  return `<div class="card e-${ed}${o.cls ? " " + o.cls : ""}${fav ? " fav" : ""}" style="--c1:${T.c1};--c2:${T.c2}">
+  const val = c ? cardWorth(k) : cardValue(p.ovr + ED[ed].plus), vt = vtier(val);
+  return `<div class="card e-${ed} v${vt}${o.cls ? " " + o.cls : ""}${fav ? " fav" : ""}" style="--c1:${T.c1};--c2:${T.c2}">${vt >= 3 ? '<div class="vglow"></div>' : ""}
     <div class="cshine"></div>
     <div class="ctop"><b class="covr">${ovr}</b><span class="cpos">${p.sl}</span></div>
     <div class="cface"><i>${initials(p.n)}</i><em>${POSI[p.sl]}</em></div>
@@ -52,15 +53,17 @@ function cardHTML(k, o = {}) {
     <div class="cteam">${T.s}${fav ? " ❤️" : ""}</div>
     <div class="ced">${ED[ed].n}</div>
     <div class="clv">${"●".repeat(lv)}${"○".repeat(5 - lv)}</div>
+    <div class="cval">🪙 ${fmtK(val)}</div>
     ${o.isNew ? '<i class="cnew">NEU</i>' : ""}${o.dup ? '<i class="cdup">+1</i>' : ""}</div>`;
 }
 const stars = t => "★".repeat(t);
-const pctTxt = x => x >= 1 ? (Math.round(x * 10) / 10).toLocaleString("de-DE") + "×" : Math.round(x * 100) + " %";
+const fmtK = v => v >= 1e6 ? (Math.round(v / 1e5) / 10).toLocaleString("de-DE") + " Mio" : v >= 1e4 ? Math.round(v / 1000) + "K" : fmtN(v);
+const pctTxt = x => x > 1 ? (Math.round(x * 10) / 10).toLocaleString("de-DE") + "×" : Math.round(x * 100) + " %";
 const PSTAT = {};
 function pstat(t) { const key = t + (t === "team" ? S.fav : ""); return PSTAT[key] || (PSTAT[key] = packStats(t, t === "icon" ? 60 : 250)); }
 function pkArt(t, inner = "", cls = "") {
   const P = PACKS[t], c1 = P.favc ? TEAM[S.fav].c1 : P.c1, c2 = P.favc ? TEAM[S.fav].c2 : P.c2;
-  return `<div class="pkart t${P.tier} ${cls}" style="--c1:${c1};--c2:${c2}"><span>${P.ico}</span>${inner}</div>`;
+  return `<div class="pkart t${packTier(t)} ${cls}" style="--c1:${c1};--c2:${c2}"><span>${P.ico}</span>${inner}</div>`;
 }
 const recTxt = x => `${x.w}-${x.l}${x.t ? "-" + x.t : ""}`;
 
@@ -127,11 +130,13 @@ const VIEWS = {
     const goal = Object.keys(PACKS).filter(t => PACKS[t].cost > S.taler).sort((a, b) => PACKS[a].cost - PACKS[b].cost)[0];
     if (goal) h += `<div class="goal">${pkArt(goal, "", "xs")}<div><small>🎯 Nächstes Sparziel</small><b>${PACKS[goal].n} · Ø Rating ${Math.round(pstat(goal).avg)}</b><div class="meter"><i style="width:${S.taler / PACKS[goal].cost * 100}%"></i></div><small>noch 🪙 ${fmtN(PACKS[goal].cost - S.taler)}</small></div></div>`;
     h += `<h3>🛒 Pack-Shop <small>Je teurer, desto besser</small></h3>`;
-    PACK_GROUPS.forEach(g => {
-      h += `<h4>${g}</h4>`;
-      Object.keys(PACKS).filter(t => PACKS[t].grp === g).forEach(t => {
+    [0, 1, 2, 3, 4].forEach(g => {
+      const ks = Object.keys(PACKS).filter(t => PACKS[t].cost && vtier(PACKS[t].cost) === g).sort((a, b) => PACKS[a].cost - PACKS[b].cost);
+      if (!ks.length) return;
+      h += `<h4 class="grp g${g}">${["🪙 Einsteiger", "💰 Ab 10.000", "💎 Ab 50.000", "👑 Ab 100.000", "🐉 Ab 1 Million"][g]}</h4>`;
+      ks.forEach(t => {
         const P = PACKS[t], st = pstat(t), gmax = P.g.length ? Math.max(...P.g) : 0;
-        h += `<div class="row shop t${P.tier}" data-act="pinfo" data-a="${t}">${pkArt(t, "", "sm")}<div class="pd"><b>${P.n}</b><small>${t === "team" ? `5 Spieler der ${TEAM[S.fav].s}, alle ${P.lo}+` : P.d}</small>
+        h += `<div class="row shop t${g}" data-act="pinfo" data-a="${t}">${pkArt(t, "", "sm")}<div class="pd"><b>${P.n}</b><small>${t === "team" ? `5 Spieler der ${TEAM[S.fav].s}, alle ${P.lo}+` : P.d}</small>
           <div class="pchips"><span class="ovch">Ø ${Math.round(st.avg)}</span>${gmax ? `<span>${P.g.length > 1 ? P.g.length + "× " : ""}garantiert ${gmax}+</span>` : ""}${st.pic >= .05 ? `<span class="ich">Ikone ${pctTxt(st.pic)}</span>` : ""}</div></div>
           <button class="buy" data-act="buy" data-a="${t}"${S.taler < P.cost ? " disabled" : ""}>🪙 ${fmtN(P.cost)}</button></div>`;
       });
@@ -150,7 +155,9 @@ const VIEWS = {
       <button class="big" data-act="best">⚡ Beste Aufstellung</button>`;
     const fl = ["all", "QB", "RB", "WR", "TE", "OL", "DL", "LB", "CB", "S", "K"];
     h += `<h3>🃏 Meine Karten <small>${Object.keys(S.cards).length}</small></h3><div class="chips">${fl.map(f => `<button class="${posFilter === f ? "on" : ""}" data-act="filter" data-a="${f}">${f === "all" ? "Alle" : f}</button>`).join("")}</div>`;
-    const ks = Object.keys(S.cards).filter(k => posFilter === "all" || PLAYERS[cpi(k)].sl === posFilter).sort((a, b) => cardOvr(b) - cardOvr(a));
+    const all = Object.keys(S.cards).filter(k => posFilter === "all" || PLAYERS[cpi(k)].sl === posFilter);
+    const ks = all.filter(k => !richOnly || cardWorth(k) >= VT[0]).sort((a, b) => cardWorth(b) - cardWorth(a) || cardOvr(b) - cardOvr(a));
+    h += `<div class="richt"><button class="${richOnly ? "on" : ""}" data-act="rich">💰 Nur teure Karten (10.000+)</button>${richOnly && all.length > ks.length ? `<small>${all.length - ks.length} günstige ausgeblendet</small>` : ""}</div>`;
     const inL = new Set(Object.values(S.lineup)), junk = junkCards();
     const kw = Object.keys(S.cards).reduce((a, k) => a + cardWorth(k), 0);
     h += `<div class="kwert"><span>💰 Kaderwert <b>${fmtN(kw)}</b></span>${junk.length ? `<button class="sell" data-act="junk">🧹 ${junk.length} schwache Basis-Spieler verkaufen</button>` : ""}</div>`;
@@ -160,7 +167,7 @@ const VIEWS = {
   },
   album() {
     const fav = S.fav;
-    let h = `<p class="hintp">Sammle alle 11 Spieler eines Teams. Belohnung: 1.500 Taler. Bei deinem Lieblingsteam zählen nur Sonder-Editionen (Glanz, Elite, Weihnachten, Ikone) – dafür gibt es 6.000. Gesammelt: <b>${albumCount()} / ${PLAYERS.length}</b> · NOVA: <b>${novaCount()}</b> Karten</p>`;
+    let h = `<p class="hintp">Sammle alle 11 Spieler eines Teams. Belohnung: 15.000 Taler. Bei deinem Lieblingsteam zählen nur Sonder-Editionen (Glanz, Elite, Weihnachten, Ikone) – dafür gibt es 60.000. Gesammelt: <b>${albumCount()} / ${PLAYERS.length}</b> · NOVA: <b>${novaCount()}</b> Karten</p>`;
     const order = [fav].concat(TEAMS.map(t => t.k).filter(k => k !== fav));
     h += `<div class="albums">${order.map(t => { const T = TEAM[t], o = teamOwned(t), done = o >= 11, cl = S.ach["set_" + t];
       return `<button class="alb${t === fav ? " favalb" : ""}${done ? " done" : ""}" data-act="albteam" data-a="${t}" style="--c1:${T.c1};--c2:${T.c2}"><b>${T.k}</b><small>${esc(T.s)}</small><div class="meter sm"><i style="width:${o / 11 * 100}%"></i><span>${o}/11</span></div>${done && !cl ? '<em>Belohnung!</em>' : cl ? "✅" : ""}</button>`; }).join("")}</div>`;
@@ -217,7 +224,7 @@ function albumModal(t) {
   modal(`<h2>${badge(t)} ${esc(T.n)}</h2><p class="hintp">${T.div} · ${teamOwned(t)} / 11 gesammelt${t === S.fav ? " (nur Sonder-Editionen zählen)" : ""}</p>
     <div class="cgrid">${ps.map(([p, i]) => { if (!S.album[i]) return `<div class="card ghost"><div class="cface"><i>?</i></div><div class="cname">${p.sl}</div><div class="cteam">${stars(p.ti)}</div></div>`;
       const best = Object.keys(S.cards).filter(k => cpi(k) === i).sort((a, b) => cardOvr(b) - cardOvr(a))[0]; return best ? cardHTML(best, {cls:t === S.fav && !hasSpecial(i) ? "dim" : ""}) : ""; }).join("")}</div>
-    ${done && !cl ? `<button class="big" data-act="claimteam" data-a="${t}">Belohnung abholen: ${t === S.fav ? "6.000" : "1.500"} Taler</button>` : ""}`);
+    ${done && !cl ? `<button class="big" data-act="claimteam" data-a="${t}">Belohnung abholen: ${t === S.fav ? "60.000" : "15.000"} Taler</button>` : ""}`);
 }
 function tableModal() {
   const conf = TEAM[S.fav].conf, divs = [...new Set(TEAMS.filter(t => t.conf === conf).map(t => t.div))], sd = seeds(conf);
@@ -238,7 +245,7 @@ function achModal() {
 }
 function helpModal() {
   modal(`<h2>❓ So spielst du</h2><div class="help">
-    <p><b>🎁 Packs:</b> Alle ${FREE_PACK_H} Stunden gibt es ein Gratis-Pack (bis zu 2 gespeichert). Im Shop gibt es 11 Packs von 250 bis 60.000 Taler: Je teurer das Pack, desto höher das Mindest-Rating. Ab Rating 88 gibt es einen Walkout. Editionen (Glanz, Elite, Weihnachten, Ikone) machen Spieler stärker.</p><p><b>💰 Spielerwert:</b> Jeder Spieler hat einen Wert, der mit dem Rating steil steigt. Scout-Angebote kosten den doppelten Wert, beim Verkauf bekommst du 15 %.</p>
+    <p><b>🎁 Packs:</b> Alle ${FREE_PACK_H} Stunden gibt es ein Gratis-Pack (bis zu 2 gespeichert). Im Shop gibt es 12 Packs von 2.500 bis 1 Million Taler: Je teurer das Pack, desto höher das Rating. Ab 10.000, 50.000, 100.000 und 1 Million wird das Öffnen immer spektakulärer.</p><p><b>💰 Spielerwert:</b> Jeder Spieler hat einen Wert, der mit dem Rating steil steigt (Rating 85 ≈ 10.000, 96 ≈ 100.000, 102 ≈ 1 Million). Beim Öffnen werden nur Karten ab 10.000 einzeln gezeigt, ab 50.000 mit Walkout, ab 1 Million mit Countdown und Feuerwerk. Scout-Angebote kosten den doppelten Wert, beim Verkauf bekommst du 8 %.</p>
     <p><b>👥 Team:</b> 11 Positionen. Spieler deines Lieblingsteams bekommen +${CHEM} Team-Chemie. Doppelte Karten + Taler = höhere Stufe.</p>
     <p><b>🏈 Spiel:</b> Du sagst jeden Spielzug an. Jeder Zug schlägt bestimmte Abwehr-Formationen und verliert gegen andere. Die KI merkt sich, was du in welcher Lage spielst – wer berechenbar ist, wird durchschaut. Hat der Gegner den Ball, wählst du eine Abwehr für den ganzen Drive.</p>
     <p><b>🎯 Faustregeln:</b> Läufe schlagen Zonen-Deckung, Play-Action schlägt Lauf-Stopp, kurze Pässe schlagen den Blitz, tiefe Pässe schlagen Manndeckung.</p>
@@ -254,6 +261,7 @@ function packInfo(t) {
   modal(`<div class="pinfoh">${pkArt(t)}<div><h2>${P.n}</h2><p class="hintp">${t === "team" ? `${P.cnt} Spieler der ${TEAM[S.fav].s}` : P.d}</p>${P.cost ? `<b class="price">🪙 ${fmtN(P.cost)}</b>` : "<b class='price'>Nur als Geschenk</b>"}</div></div>
     <div class="pstats"><p>Ø Rating<b>${Math.round(st.avg)}</b></p><p>Mindest-Rating<b>${P.lo}+</b></p><p>Bestes möglich<b>${st.top}</b></p>
       <p>85+ je Pack<b>${pctTxt(st.p85)}</b></p><p>90+ je Pack<b>${pctTxt(st.p90)}</b></p><p>Ikone je Pack<b>${pctTxt(st.pic)}</b></p></div>
+    <h4>Chance auf eine Karte im Wert von …</h4><div class="vtrow">${[1, 2, 3, 4].map(i => `<span class="v${i}">${["", "10.000+", "50.000+", "100.000+", "1 Million+"][i]}<b>${pctTxt(st.vt[i])}</b></span>`).join("")}</div>
     <h4>Inhalt</h4><ul class="plist">${Array.from({length:P.cnt}, (_, i) => `<li>Karte ${i + 1}: ${i >= g0 ? `<b>garantiert ${P.g[i - g0]}+</b>` : `${P.lo}+`}</li>`).join("")}</ul>
     <h4>Editionen je Karte</h4><div class="edrow">${eds.map(([e, w]) => `<span class="ed-${e}">${ED[e].n} <b>${(Math.round(w / es * 1000) / 10).toLocaleString("de-DE")} %</b></span>`).join("")}</div>
     <p class="hintp">Je höher das Rating, desto seltener. Werte aus 250 simulierten Packs.</p>
@@ -262,58 +270,95 @@ function packInfo(t) {
 function buyAsk(t) {
   const P = PACKS[t];
   if (S.taler < P.cost) { packInfo(t); return; }
-  if (P.cost < 8000) { ACT.buyok(t); return; }
+  if (P.cost < 50000) { ACT.buyok(t); return; }
   modal(`<div class="pinfoh">${pkArt(t)}<div><h2>${P.n} kaufen?</h2><p>Für <b>🪙 ${fmtN(P.cost)}</b> Taler. Danach hast du noch ${fmtN(S.taler - P.cost)}.</p></div></div>
     <button class="big" data-act="buyok" data-a="${t}">Ja, kaufen und öffnen</button><button class="ghost" data-act="close">Lieber sparen</button>`);
 }
 
 /* ---------- Pack öffnen ---------- */
+const packTier = t => PACKS[t].cost ? vtier(PACKS[t].cost) : 1;
+const TIER_TXT = ["", "💰 Über 10.000 wert!", "💎 Über 50.000 wert!", "👑 Über 100.000 wert!", "🐉 MILLIONEN-KARTE!"];
+function countUp(el, v, ms) {
+  if (!el) return; const t0 = performance.now();
+  const f = t => { const x = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - x, 3); el.textContent = fmtN(v * e); if (x < 1 && el.isConnected) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+function shake(el, cls = "shake") { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function packOpen(type) {
   const res = openPack(type);
   if (!res) { toast("Kein Pack vorhanden."); return; }
-  const P = PACKS[type];
-  let idx = -1, opened = false, sx = null;
+  const P = PACKS[type], pt = packTier(type);
   const c1 = P.favc ? TEAM[S.fav].c1 : P.c1, c2 = P.favc ? TEAM[S.fav].c2 : P.c2;
-  let walking = 0, wt = [];
-  const m = modal(`<div class="popen"><div class="pk3d t${P.tier}" style="--c1:${c1};--c2:${c2}"><div class="ptear"></div><span>${P.ico}</span><b>${P.n}</b><small>👆 Wischen oder tippen</small></div>
-    <div class="pstack"></div><div class="pinfo"></div><div class="pdone" style="display:none"></div></div>`, "packm nox");
-  const pk = $(".pk3d", m), stack = $(".pstack", m);
+  // Nur teure Karten (ab 10.000) werden einzeln aufgedeckt, die günstigsten zuerst, die teuerste zuletzt
+  const rich = res.filter(c => cardWorth(c.k) >= VT[0]).sort((a, b) => cardWorth(a.k) - cardWorth(b.k));
+  const cheap = res.filter(c => cardWorth(c.k) < VT[0]);
+  const show = rich.length ? rich : [res.slice().sort((a, b) => cardWorth(b.k) - cardWorth(a.k))[0]];
+  let idx = -1, opened = false, ready = false, sx = null, walking = 0, timers = [];
+  const later = (f, ms) => timers.push(setTimeout(f, ms));
+  const stop = () => { timers.forEach(clearTimeout); timers = []; };
+  const m = modal(`<div class="popen pt${pt}"><div class="pstage"><div class="prays"></div><div class="pk3d t${pt}" style="--c1:${c1};--c2:${c2}"><div class="ptear"></div><span>${P.ico}</span><b>${P.n}</b>${pt ? `<em>${VT_NAME[pt]}</em>` : ""}<small>👆 Wischen oder tippen</small></div></div>
+    <div class="pcount"></div><div class="pstack"></div><div class="pinfo"></div><div class="pdone" style="display:none"></div></div>`, `packm nox pm${pt}`);
+  m._end = stop;
+  const pk = $(".pk3d", m), stack = $(".pstack", m), info = $(".pinfo", m), box = $(".mbox", m);
   const reveal = () => {
-    const c = res[idx], ed = ced(c.k), ovr = cardOvr(c.k);
-    walking = 0; wt.forEach(clearTimeout); wt = [];
-    stack.innerHTML = `<div class="pcard e-${ed}">${cardHTML(c.k, {cls:"cbig", isNew:!c.dup, dup:c.dup})}</div>`;
-    $(".pinfo", m).innerHTML = `<p>${idx + 1} / ${res.length} · ${c.dup ? "Doppelt – zählt fürs Aufwerten" : "Neu in deiner Sammlung!"}</p><small>Tippen für die nächste Karte</small>`;
-    if (ed === "i") { snd("icon"); vib([40, 60, 40, 60, 120]); confetti(80); }
-    else if (ED[ed].o >= 2 || ovr >= 92) { snd("rare"); vib([30, 40, 60]); }
+    stop(); walking = 0;
+    const c = show[idx], ed = ced(c.k), v = cardWorth(c.k), ct = vtier(v);
+    stack.innerHTML = `<div class="pcard e-${ed} ct${ct}">${ct >= 3 ? '<div class="crays"></div>' : ""}${cardHTML(c.k, {cls:"cbig", isNew:!c.dup, dup:c.dup})}<div class="pval v${ct}">🪙 <span class="pv">0</span></div>${ct ? `<div class="pban b${ct}">${TIER_TXT[ct]}</div>` : ""}</div>`;
+    countUp($(".pval .pv", stack), v, 600 + ct * 350);
+    info.innerHTML = `<p>${rich.length ? `Teure Karte ${idx + 1} von ${rich.length}` : "Keine Karte über 10.000 – dein bester Zug:"} · ${c.dup ? "doppelt, zählt fürs Aufwerten" : "neu!"}</p><small>${idx + 1 < show.length ? "Tippen für die nächste" : "Tippen für die Übersicht"}${cheap.length && rich.length ? ` · ${cheap.length} günstige Spieler in der Übersicht` : ""}</small>`;
+    if (ct >= 4) { snd("icon"); later(() => snd("win"), 500); vib([60, 40, 60, 40, 200, 60, 300]); shake(box, "shake2"); fireworks(); confetti(120); later(() => confetti(80), 900); }
+    else if (ct === 3) { snd("icon"); vib([40, 60, 40, 60, 120]); shake(box); confetti(70); }
+    else if (ct === 2) { snd("rare"); vib([30, 40, 80]); confetti(30); }
+    else if (ct === 1) { snd("rare"); vib([20, 30, 40]); }
     else snd("flip");
   };
-  // Walkout: bei Spielern ab 88 erst Position, dann Team, dann die Karte
+  // Walkout ab 50.000: erst Position, dann Team, dann die Karte. Ab 1 Million mit Countdown.
   const next = () => {
     if (walking) { reveal(); return; }
     idx++;
-    if (idx >= res.length) return summary();
-    const c = res[idx], p = PLAYERS[cpi(c.k)], base = cardBase(c.k), T = TEAM[p.t];
-    if (base < 88) { reveal(); return; }
+    if (idx >= show.length) return summary();
+    const c = show[idx], p = PLAYERS[cpi(c.k)], T = TEAM[p.t], ct = vtier(cardWorth(c.k));
+    if (ct < 2) { reveal(); return; }
     walking = 1;
-    const lvl = base >= 99 ? 4 : base >= 95 ? 3 : base >= 91 ? 2 : 1;
-    stack.innerHTML = `<div class="walk w${lvl}" style="--c1:${T.c1};--c2:${T.c2}"><div class="rays"></div><div class="wst">${"⭐".repeat(lvl)}</div><div class="wpos">${p.sl}</div><div class="wteam"></div><small>Tippen zum Aufdecken</small></div>`;
-    $(".pinfo", m).innerHTML = `<p>${idx + 1} / ${res.length} · Da kommt was Großes …</p>`;
+    stack.innerHTML = `<div class="walk w${ct}" style="--c1:${T.c1};--c2:${T.c2}"><div class="rays"></div>${ct >= 4 ? '<div class="wcd">3</div>' : ""}<div class="wst">${"⭐".repeat(ct - 1)}</div><div class="wpos">${p.sl}</div><div class="wteam"></div><small>Tippen zum Aufdecken</small></div>`;
+    info.innerHTML = `<p>${ct >= 4 ? "🐉 Halt dich fest …" : ct === 3 ? "👑 Da kommt etwas ganz Großes …" : "💎 Walkout!"}</p>`;
     snd("whistle"); vib([30, 80, 30]);
-    wt.push(setTimeout(() => { const w = $(".wteam", m); if (w && walking) { w.innerHTML = badge(p.t, "big") + `<b>${T.s}</b>`; snd("kick"); } }, 900));
-    wt.push(setTimeout(() => { if (walking) reveal(); }, 2000));
+    const d0 = ct >= 4 ? 1800 : 0, step = ct >= 3 ? 1100 : 900;
+    if (ct >= 4) { const cd = $(".wcd", stack); [2, 1].forEach((n, i) => later(() => { if (cd) { cd.textContent = n; shake(cd, "pop2"); } tone(440 + i * 220, .25, "square", .05); }, 600 * (i + 1))); later(() => { if (cd) cd.remove(); }, 1800); tone(440, .25, "square", .05); }
+    later(() => { const w = $(".wpos", stack); if (w) w.classList.add("on"); snd("kick"); }, d0 + 100);
+    later(() => { const w = $(".wteam", stack); if (w) { w.innerHTML = badge(p.t, "big") + `<b>${T.s}</b>`; snd("kick"); if (ct >= 3) shake(box); } }, d0 + step);
+    later(() => reveal(), d0 + step * 2 + (ct >= 3 ? 400 : 0));
   };
-  const doOpen = () => { if (opened) return; opened = true; pk.classList.add("torn"); snd("flip"); vib(25); setTimeout(() => { pk.style.display = "none"; next(); }, 550); };
+  const tearIt = () => {
+    pk.classList.remove("jolt"); pk.classList.add("torn"); snd("flip"); vib(25);
+    if (pt >= 1) { const f = document.createElement("div"); f.className = "flash f" + pt; m.appendChild(f); setTimeout(() => f.remove(), 900); }
+    if (pt >= 3) confetti(pt >= 4 ? 140 : 60);
+    if (pt >= 4) { fireworks(); shake(box, "shake2"); snd("win"); }
+    setTimeout(() => { const st = $(".pstage", m); if (!st) return; st.style.display = "none"; ready = true; next(); }, 600);
+  };
+  // Je teurer das Pack, desto länger die Spannung vor dem Aufreißen
+  const doOpen = () => {
+    if (opened) return; opened = true;
+    if (pt <= 1) { tearIt(); return; }
+    pk.classList.add("charge", "c" + pt); $(".pstage", m).classList.add("go");
+    const n = pt >= 4 ? 3 : pt === 3 ? 3 : 2, gap = pt >= 4 ? 650 : 450;
+    const pc = $(".pcount", m);
+    for (let i = 0; i < n; i++) later(() => { shake(pk, "jolt"); tone(300 + i * 180, .18, "square", .05); vib(20 + i * 20); if (pt >= 4 && pc) { pc.textContent = n - i; shake(pc, "pop2"); } }, i * gap);
+    later(() => { if (pc) pc.textContent = ""; tearIt(); }, n * gap + 150);
+  };
   pk.addEventListener("pointerdown", e => { sx = e.clientX; });
   pk.addEventListener("pointermove", e => { if (sx !== null && Math.abs(e.clientX - sx) > 50) doOpen(); });
   pk.addEventListener("click", doOpen);
-  stack.addEventListener("click", next);
+  stack.addEventListener("click", () => { if (ready) next(); });
   const summary = () => {
-    stack.innerHTML = ""; $(".pinfo", m).innerHTML = "";
+    stop(); stack.innerHTML = ""; info.innerHTML = "";
     const before = teamOvr(myUnits()), keep = Object.assign({}, S.lineup);
     bestLineup(); const after = teamOvr(myUnits()); S.lineup = keep;
+    const tv = res.reduce((a, c) => a + cardWorth(c.k), 0), cv = cheap.reduce((a, c) => a + cardWorth(c.k), 0);
     const d = $(".pdone", m); d.style.display = "";
-    const tv = res.reduce((a, c) => a + cardWorth(c.k), 0), best = Math.max(...res.map(c => cardBase(c.k)));
-    d.innerHTML = `<h3>${P.ico} ${P.n}</h3><p class="center hintp">Bestes Rating <b>${best}</b> · Gesamtwert <b>🪙 ${fmtN(tv)}</b></p><div class="cgrid">${res.map(c => cardHTML(c.k, {isNew:!c.dup, dup:c.dup})).join("")}</div>
+    d.innerHTML = `<h3>${P.ico} ${P.n}</h3><p class="center hintp">Gesamtwert <b class="tvv v${vtier(tv)}">🪙 ${fmtN(tv)}</b></p>
+      ${rich.length ? `<h4>💰 Teure Karten (${rich.length})</h4><div class="cgrid">${rich.slice().reverse().map(c => cardHTML(c.k, {isNew:!c.dup, dup:c.dup})).join("")}</div>` : ""}
+      ${cheap.length ? `<details class="cheap"><summary>${cheap.length} günstige Spieler · zusammen 🪙 ${fmtN(cv)}</summary><div class="cgrid">${cheap.map(c => cardHTML(c.k, {isNew:!c.dup, dup:c.dup})).join("")}</div></details>` : ""}
       ${after > before ? `<button class="big" data-act="bestafter">⚡ Aufstellung verbessern (${before} → ${after})</button>` : ""}
       <div class="row2">${packAvail(type) ? `<button class="buy" data-act="open" data-a="${type}">Noch eins (${packAvail(type)})</button>` : ""}<button data-act="close">Fertig</button></div>`;
   };
@@ -559,7 +604,7 @@ function wishGame(n) {
   const m = modal(`<h2>📝 Wunschzettel</h2><p>Such dir <b>ein</b> Geschenk aus:</p><div class="wishes">
     <button data-w="0"><span>💎</span><b>Prime-Pack + Gold-Pack</b><small>10 Spieler, alle 80+</small></button>
     <button data-w="1"><span>⭐</span><b>Elite-Star deines Teams</b><small>Ein Spieler der ${TEAM[S.fav].s} in Elite-Edition</small></button>
-    <button data-w="2"><span>🪙</span><b>8.000 Taler</b><small>Für den Pack-Shop</small></button></div>`, "nox gamem");
+    <button data-w="2"><span>🪙</span><b>80.000 Taler</b><small>Für den Pack-Shop</small></button></div>`, "nox gamem");
   $$(".wishes button", m).forEach(b => b.onclick = () => finishDoorGame(n, +b.dataset.w));
 }
 function finishDoorGame(n, score) { const r = doorGame(n, score); closeModal(true); if (r) showReward(n, r); render(true); }
@@ -609,6 +654,7 @@ const ACT = Object.assign({
   setslot(sk, k) { setLineup(sk, k); closeModal(); render(true); snd("tap"); },
   best() { bestLineup(); render(true); toast("⚡ Beste Aufstellung gesetzt"); },
   filter(f) { posFilter = f; render(true); },
+  rich() { richOnly = !richOnly; render(true); },
   upg(k) { if (upgrade(k)) { snd("rare"); toast(`⬆️ ${esc(PLAYERS[cpi(k)].n)} ist jetzt Stufe ${S.cards[k].lvl}!`); } render(true); },
   albteam(t) { albumModal(t); },
   claimteam(t) { const v = claimTeam(t); if (v) { snd("rare"); confetti(); toast(`+${fmtN(v)} Taler`); } closeModal(); render(true); },

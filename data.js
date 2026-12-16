@@ -64,31 +64,42 @@ const ED = {
 };
 const LVL_PLUS = [0, 0, 1, 2, 3, 4];          // OVR-Bonus je Kartenstufe
 const LVL_COPIES = [0, 0, 1, 2, 3, 4];        // Doppelte für die nächste Stufe
-const LVL_COST = [0, 0, 300, 800, 1800, 4000]; // Taler für die nächste Stufe
+const LVL_COST = [0, 0, 3000, 8000, 18000, 40000]; // Taler für die nächste Stufe
 const CHEM = 2;                                // Team-Chemie: +2 für Spieler deines Lieblingsteams
 
 /* Packs: je teurer, desto höher das Rating.
    lo = Mindest-Rating jeder Karte, g = garantierte Mindest-Ratings für die letzten Karten,
    dec = wie schnell hohe Ratings seltener werden (kleiner = seltener), ew = Editionen */
 const PACKS = {
-  rookie:{n:"Rookie-Pack", d:"3 Nachwuchs-Spieler", ico:"🧢", cost:250, cnt:3, lo:66, hi:79, g:[], dec:.75, ew:{b:92, g:8}, fav:.1, tier:1, grp:"Einsteiger", c1:"#3a4a5e", c2:"#b6c2d9"},
-  std:{n:"Kickoff-Pack", d:"5 Spieler aus allen Teams", ico:"🏈", cost:500, cnt:5, lo:68, g:[78], dec:.8, ew:{b:80, g:16.5, e:3, i:.5}, fav:.15, tier:1, grp:"Einsteiger", c1:"#1d3a8a", c2:"#4da3ff"},
-  pro:{n:"Pro-Pack", d:"5 Spieler, alle 72+", ico:"💪", cost:1200, cnt:5, lo:72, g:[84], dec:.83, ew:{b:68, g:24, e:6.5, i:1.5}, fav:.15, tier:2, grp:"Profi", c1:"#0f5a5a", c2:"#3fd4c0"},
-  off:{n:"Offense-Pack", d:"5 Angreifer: QB, RB, WR, TE, OL, K", ico:"🎯", cost:2200, cnt:5, lo:76, g:[86], dec:.85, ew:{b:62, g:27, e:8.5, i:2.5}, fav:.15, pos:"off", tier:2, grp:"Profi", c1:"#7a2a00", c2:"#ff8a3d"},
-  def:{n:"Defense-Pack", d:"5 Verteidiger: DL, LB, CB, S", ico:"🛡️", cost:2200, cnt:5, lo:76, g:[86], dec:.85, ew:{b:62, g:27, e:8.5, i:2.5}, fav:.15, pos:"def", tier:2, grp:"Profi", c1:"#1d2a7a", c2:"#6b8cff"},
-  team:{n:"Team-Pack", d:"5 Spieler deines Lieblingsteams, alle 72+", ico:"❤️", cost:3000, cnt:5, lo:72, g:[86], dec:.88, ew:{b:56, g:30, e:10, i:4}, fav:1, tier:2, grp:"Profi", c1:"#8a1020", c2:"#ffb81c", favc:1},
-  gold:{n:"Gold-Pack", d:"5 Spieler, alle 80+", ico:"🏆", cost:4000, cnt:5, lo:80, g:[88], dec:.88, ew:{b:40, g:40, e:15, i:5}, fav:.15, tier:3, grp:"Premium", c1:"#6b4a00", c2:"#ffd75e"},
-  prime:{n:"Prime-Pack", d:"5 Spieler, alle 84+", ico:"💎", cost:8000, cnt:5, lo:84, g:[90, 90], dec:.89, ew:{b:24, g:44, e:24, i:8}, fav:.15, tier:3, grp:"Premium", c1:"#3a0e6b", c2:"#c38bff"},
-  elite:{n:"Elite-Pack", d:"4 Sonder-Editionen, alle 87+", ico:"👑", cost:15000, cnt:4, lo:87, g:[94], dec:.9, ew:{g:48, e:40, i:12}, fav:.15, tier:4, grp:"Legendär", c1:"#141414", c2:"#ffd25e"},
-  legend:{n:"Legenden-Pack", d:"3 Superstars, alle 90+", ico:"🌟", cost:30000, cnt:3, lo:90, g:[95], dec:.92, ew:{b:10, g:30, e:38, i:22}, fav:.15, tier:4, grp:"Legendär", c1:"#5a0a1e", c2:"#ff5a7a"},
-  icon:{n:"Ikonen-Pack", d:"Garantiert eine Ikone (99+)", ico:"🔱", cost:60000, cnt:1, lo:99, g:[], dec:.95, ew:{i:1}, fav:.15, tier:5, grp:"Legendär", c1:"#2a0d4d", c2:"#ff9ad5"},
-  xmas:{n:"Weihnachts-Pack", d:"5 Spieler mit Weihnachts-Editionen", ico:"🎄", cost:0, cnt:5, lo:72, g:[86], dec:.88, ew:{b:40, g:30, x:22, e:6, i:2}, fav:.25, tier:3, grp:"", c1:"#0e5130", c2:"#c8202b"}
+  rookie:{n:"Rookie-Pack", d:"3 Nachwuchs-Spieler", ico:"🧢", cost:2500, cnt:3, lo:66, hi:79, g:[], dec:.75, ew:{b:92, g:8}, fav:.1, tier:1, c1:"#3a4a5e", c2:"#b6c2d9"},
+  std:{n:"Kickoff-Pack", d:"5 Spieler aus allen Teams", ico:"🏈", cost:5000, cnt:5, lo:68, g:[78], dec:.8, ew:{b:80, g:16.5, e:3, i:.5}, fav:.15, tier:1, c1:"#1d3a8a", c2:"#4da3ff"},
+  pro:{n:"Pro-Pack", d:"5 Spieler, alle 72+", ico:"💪", cost:12000, cnt:5, lo:72, g:[84], dec:.83, ew:{b:68, g:24, e:6.5, i:1.5}, fav:.15, tier:2, c1:"#0f5a5a", c2:"#3fd4c0"},
+  off:{n:"Offense-Pack", d:"5 Angreifer: QB, RB, WR, TE, OL, K", ico:"🎯", cost:22000, cnt:5, lo:76, g:[86], dec:.85, ew:{b:62, g:27, e:8.5, i:2.5}, fav:.15, pos:"off", tier:2, c1:"#7a2a00", c2:"#ff8a3d"},
+  def:{n:"Defense-Pack", d:"5 Verteidiger: DL, LB, CB, S", ico:"🛡️", cost:22000, cnt:5, lo:76, g:[86], dec:.85, ew:{b:62, g:27, e:8.5, i:2.5}, fav:.15, pos:"def", tier:2, c1:"#1d2a7a", c2:"#6b8cff"},
+  team:{n:"Team-Pack", d:"5 Spieler deines Lieblingsteams, alle 72+", ico:"❤️", cost:30000, cnt:5, lo:72, g:[86], dec:.88, ew:{b:56, g:30, e:10, i:4}, fav:1, tier:2, c1:"#8a1020", c2:"#ffb81c", favc:1},
+  gold:{n:"Gold-Pack", d:"5 Spieler, alle 80+", ico:"🏆", cost:40000, cnt:5, lo:80, g:[88], dec:.88, ew:{b:40, g:40, e:15, i:5}, fav:.15, tier:3, c1:"#6b4a00", c2:"#ffd75e"},
+  prime:{n:"Prime-Pack", d:"5 Spieler, alle 84+", ico:"💎", cost:60000, cnt:5, lo:84, g:[90, 90], dec:.89, ew:{b:24, g:44, e:24, i:8}, fav:.15, tier:3, c1:"#3a0e6b", c2:"#c38bff"},
+  elite:{n:"Elite-Pack", d:"4 Sonder-Editionen, alle 87+", ico:"👑", cost:90000, cnt:4, lo:87, g:[94], dec:.9, ew:{g:48, e:40, i:12}, fav:.15, tier:4, c1:"#141414", c2:"#ffd25e"},
+  legend:{n:"Legenden-Pack", d:"3 Superstars, alle 90+", ico:"🌟", cost:250000, cnt:3, lo:90, g:[95], dec:.92, ew:{b:10, g:30, e:38, i:22}, fav:.15, tier:4, c1:"#5a0a1e", c2:"#ff5a7a"},
+  icon:{n:"Ikonen-Pack", d:"Garantiert eine Ikone (99+)", ico:"🔱", cost:500000, cnt:1, lo:99, g:[], dec:.95, ew:{i:1}, fav:.15, tier:5, c1:"#2a0d4d", c2:"#ff9ad5"},
+  mythos:{n:"Mythos-Pack", d:"3 Ikonen, eine davon garantiert 1 Million wert", ico:"🐉", cost:1000000, cnt:3, lo:99, g:[102], dec:.97, ew:{i:1}, fav:.15, tier:6, c1:"#3d0000", c2:"#ffcc33"},
+  xmas:{n:"Weihnachts-Pack", d:"5 Spieler mit Weihnachts-Editionen", ico:"🎄", cost:0, cnt:5, lo:72, g:[86], dec:.88, ew:{b:40, g:30, x:22, e:6, i:2}, fav:.25, tier:3, c1:"#0e5130", c2:"#c8202b"}
 };
-const PACK_GROUPS = ["Einsteiger", "Profi", "Premium", "Legendär"];
+// Wert-Grenzen: ab 10.000, 50.000, 100.000 und 1 Million werden Packs und Karten immer spektakulärer
+const VT = [10000, 50000, 100000, 1000000];
+const vtier = v => VT.filter(x => v >= x).length;   // 0 … 4
+const VT_NAME = ["unter 10.000", "ab 10.000", "ab 50.000", "ab 100.000", "ab 1 Million"];
 const POS_SETS = {off:["QB", "RB", "WR", "TE", "OL", "K"], def:["DL", "LB", "CB", "S"]};
-// Wert eines Spielers: je höher das Rating, desto teurer (steigt um 18 % pro Rating-Punkt)
-const cardValue = ovr => Math.max(20, Math.round(20 * Math.pow(1.18, ovr - 60) / 10) * 10);
-const SELL_RATE = .15;  // Schnellverkauf: 15 % des Werts
+// Wert eines Spielers: je höher das Rating, desto teurer. Stützpunkte, dazwischen gleichmäßig (logarithmisch)
+const VAL_PTS = [[60, 100], [70, 600], [75, 1500], [80, 4000], [85, 10000], [90, 30000], [93, 50000], [96, 100000], [99, 300000], [102, 1000000], [106, 3000000]];
+function cardValue(o) {
+  if (o <= VAL_PTS[0][0]) return VAL_PTS[0][1];
+  let v;
+  for (let i = 1; i < VAL_PTS.length; i++) { const [a0, a1] = VAL_PTS[i - 1], [b0, b1] = VAL_PTS[i]; if (o <= b0) { v = a1 * Math.pow(b1 / a1, (o - a0) / (b0 - a0)); break; } }
+  if (v == null) v = 3000000 * Math.pow(1.3, o - 106);
+  return v < 10000 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100;
+}
+const SELL_RATE = .08;  // Schnellverkauf: 8 % des Werts
 const BUY_RATE = 2;     // Scout-Angebote: doppelter Wert
 const FREE_PACK_H = 4;   // alle 4 Std. ein Gratis-Pack (max. 2 gespeichert)
 
@@ -147,7 +158,7 @@ const QUIZ = [
 /* Adventskalender: 24 verschiedene Überraschungen */
 const DOORS = [
   null,
-  {ico:"🎁", n:"Start-Geschenk", d:"1.500 Taler und ein Pro-Pack"},
+  {ico:"🎁", n:"Start-Geschenk", d:"15.000 Taler und ein Pro-Pack"},
   {ico:"🎅", n:"Weihnachts-Trikots", d:"Dein Team spielt in Weihnachts-Trikots", cos:"jersey"},
   {ico:"🥅", n:"Field-Goal-Challenge", d:"5 Kicks, jeder Treffer zahlt sich aus", game:"fg"},
   {ico:"🏆", n:"Gold-Pack", d:"5 Spieler, alle 80+"},
@@ -164,16 +175,16 @@ const DOORS = [
   {ico:"🌟", n:"Weihnachts-Star", d:"Ein Star deines Teams in Weihnachts-Edition"},
   {ico:"🕵️", n:"KI-Spionage", d:"NOVA vergisst die Hälfte deiner Gewohnheiten"},
   {ico:"🥅", n:"Field-Goal-Challenge II", d:"Jetzt von weiter weg", game:"fg"},
-  {ico:"🛷", n:"Taler-Schlitten", d:"6.000 Taler"},
+  {ico:"🛷", n:"Taler-Schlitten", d:"60.000 Taler"},
   {ico:"🎯", n:"Zielwurf II", d:"Schneller und schwieriger", game:"throw"},
   {ico:"🎆", n:"Feuerwerk", d:"Feuerwerk bei jedem Sieg", cos:"fire"},
   {ico:"📝", n:"Wunschzettel", d:"Such dir eins von drei Geschenken aus", game:"wish"},
   {ico:"🦌", n:"Rentier-Lieferung", d:"Drei Weihnachts-Packs"},
   {ico:"❓", n:"Football-Quiz II", d:"Noch mal 3 Fragen", game:"quiz"},
-  {ico:"👑", n:"Heiligabend", d:"Eine Ikonen-Karte deines größten Stars und 10.000 Taler"}
+  {ico:"👑", n:"Heiligabend", d:"Eine Ikonen-Karte deines größten Stars und 100.000 Taler"}
 ];
 const WHEEL = [
-  {n:"600 Taler", m:600, c:"#c8202b"}, {n:"Gold-Pack", pack:"gold", c:"#d4a63a"}, {n:"1.500 Taler", m:1500, c:"#1d7a3a"},
-  {n:"Pro-Pack", pack:"pro", c:"#24427f"}, {n:"3.000 Taler", m:3000, c:"#c8202b"}, {n:"Prime-Pack", pack:"prime", c:"#5b2aa0"},
+  {n:"6.000 Taler", m:6000, c:"#c8202b"}, {n:"Gold-Pack", pack:"gold", c:"#d4a63a"}, {n:"15.000 Taler", m:15000, c:"#1d7a3a"},
+  {n:"Pro-Pack", pack:"pro", c:"#24427f"}, {n:"30.000 Taler", m:30000, c:"#c8202b"}, {n:"Prime-Pack", pack:"prime", c:"#5b2aa0"},
   {n:"Elite-Karte", card:"e", c:"#7a4a26"}, {n:"Team-Pack", pack:"team", c:"#1d7a3a"}
 ];

@@ -2,8 +2,10 @@
 
 Ein Football-Spiel für nebenbei, als Handy-App (PWA). Du übernimmst dein Lieblingsteam (zuerst angeboten: die Kansas City Chiefs), ziehst Spieler aus Packs und sagst in jedem Spiel die Spielzüge selbst an, bis zum Super Bowl.
 
-- **Packs öffnen:** Alle 4 Stunden gibt es ein Gratis-Pack (bis zu 2 gespeichert). Im Shop gibt es 11 Packs von 250 bis 60.000 Taler: Rookie, Kickoff, Pro, Offense, Defense, Team, Gold, Prime, Elite, Legenden und Ikonen. Je teurer das Pack, desto höher das Mindest-Rating (das Ikonen-Pack garantiert 99+). Jedes Pack zeigt Ø-Rating, Garantien und Chancen. Ab Rating 88 gibt es einen Walkout mit Position, Team und Karte.
-- **Spielerwert:** Jeder Spieler hat einen Wert, der mit dem Rating steil steigt. Täglich gibt es Scout-Angebote zum Direktkauf (doppelter Wert). Überzählige Spieler lassen sich verkaufen (15 % des Werts).
+- **Packs öffnen:** Alle 4 Stunden gibt es ein Gratis-Pack (bis zu 2 gespeichert). Im Shop gibt es 12 Packs von 2.500 bis 1 Million Taler. Je teurer das Pack, desto höher das Rating (das Mythos-Pack garantiert eine Karte im Wert von 1 Million). Jedes Pack zeigt Ø-Rating, Garantien und Chancen.
+- **Wert-Grenzen:** Jeder Spieler hat einen Wert, der mit dem Rating steil steigt (85 ≈ 10.000, 96 ≈ 100.000, 102 ≈ 1 Million). Ab 10.000, 50.000, 100.000 und 1 Million werden Packs, Karten und das Aufdecken immer spektakulärer: Glanz, Walkout, goldene Strahlen und zuletzt Countdown, Regenbogen und Feuerwerk.
+- **Nur teure Karten:** Beim Öffnen werden nur Karten ab 10.000 einzeln aufgedeckt. Die günstigen stehen zusammengefasst in der Übersicht. Auch unter Team sind zunächst nur die teuren Karten zu sehen.
+- **Scout-Angebote und Verkauf:** Täglich 5 Spieler zum Direktkauf (doppelter Wert). Überzählige Spieler lassen sich verkaufen (8 % des Werts).
 - **Team:** 11 Positionen. Spieler deines Lieblingsteams bekommen Team-Chemie (+2).
 - **Spiel:** 5 Spielzüge gegen 4 Abwehr-Formationen. Die Gegner-KI merkt sich, was du in welcher Lage spielst. Wer berechenbar ist, wird durchschaut. Field Goals schießt du selbst als Timing-Minispiel.
 - **NOVA:** Eine KI-Rivalin übernimmt das stärkste Team deiner Division. Sie öffnet selbst Packs, wird stärker und liest dich schneller.
