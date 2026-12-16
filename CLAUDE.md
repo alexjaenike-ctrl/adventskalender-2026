@@ -5,6 +5,8 @@ Dieses Repository enthält mehrere Handyspiele als Web-Apps (GitHub Pages, Branc
 - **Wurzelordner** (`index.html`, `engine.js`, `ui.js` …): „Dynasty 26“ (Football-Spiel, nicht anfassen, außer der Nutzer bittet darum)
 - **`revier-src/`**: Quellcode von **Revier** (TypeScript + Vite + Canvas)
 - **`revier/`**: fertig gebaute Version von Revier. Wird von `npm run build` erzeugt, **nie von Hand bearbeiten**
+- **`wurzelwacht-src/`**: Quellcode von **Wurzelwacht** (Tower Defense, TypeScript + Vite + Canvas), siehe unten
+- **`wurzelwacht/`**: fertig gebaute Version von Wurzelwacht, **nie von Hand bearbeiten**
 
 Der Nutzer kann nicht programmieren: Alles auf Deutsch und einfach erklären, technische Entscheidungen selbst treffen.
 
@@ -98,3 +100,66 @@ Entwickelt wird auf einem `claude/…`-Branch. Auf `main` kommt es erst, wenn de
 - Fuchs-Zeichnung und App-Symbol sind noch schlicht (Feinschliff in Etappe 4).
 - Ab Level 2 ist der angriffslustige Funke dabei, ab Level 4/5 alle fünf.
 - Sehr kleine Handys (iPhone SE): Startbildschirm muss ein Stück gescrollt werden.
+
+---
+
+# Wurzelwacht (Tower Defense)
+
+Wunsch des Nutzers: ein „geiles Tower-Defense-Spiel“ in der Art moderner Tower-Defense-Spiele, ein wenig wie Pflanzen gegen Untote, aber **keine Affen, keine Ballons, keine Zombies**, nichts kopiert. Sehr langfristig: Erfolge, Weiterentwicklung, Seltenheiten. Zu Beginn eine **legendäre Hauptpflanze, die einen durch die ersten Level trägt**.
+
+Thema: Pflanzen verteidigen einen Garten gegen **Schädlinge**, die einen Weg entlangkrabbeln. Hochformat, Karte oben (Welt 400 × 600), Laden unten.
+
+## Spielregeln
+
+- Schädlinge laufen den Weg entlang. Wer durchkommt, kostet Leben (100 zu Beginn). Bei 0 ist das Level verloren.
+- Zuerst setzt man die **Hauptpflanze** (gratis, nur eine). Sie steigt im Spiel durch besiegte Schädlinge und geschaffte Wellen von Stufe 1 bis 10 auf. Ab Stufe 4 und 10 gibt es Fähigkeiten mit Abklingzeit (runde Knöpfe links).
+  - **Flammenrose** (Start, legendär): Feuerbälle mit Flächenschaden, ab Stufe 3 Scharfblick. Fähigkeiten: Feuerregen, Phönix.
+  - **Eisorchidee** (legendär, aus Samentüten): bremst, sieht Getarnte. Fähigkeiten: Eissturm, Gletscherherz.
+- Weitere Pflanzen kauft man mit **Samen** (Geld im Spiel: Start 260 + Gärtnerbonus, pro besiegtem Schädling, Bonus pro Welle). Verkaufen bringt 70 % zurück.
+- **Verbesserungen im Spiel:** 2 Wege mit je 3 Stufen. Ein Weg bis 3, der andere nur bis 1. Zielwahl: Erster, Letzter, Stärkster, Nächster.
+- Pflanzen (Seltenheit): Dornenbusch, Sporenpilz (gewöhnlich); Bambusrohr, Frostlilie, Nektarblüte (selten); Blitzdistel, Schnappkraut (episch); Flammenrose, Eisorchidee (legendär).
+- Schädlinge: Blattlaus, Ameise (schnell), Raupe (zerfällt in 2 Ameisen), Panzerkäfer (Stich macht nur 30 %), Tarnschrecke (getarnt, nur mit 👁 sichtbar), Riesenschnecke, Wespe (fliegt), Bosse: Maulwurf (Welle 10, 30 …), Käferkönigin (Welle 20, 40 …, ruft Wespen).
+- Beim ersten Auftauchen eines Schädlings erklärt eine Karte, was hilft (Lexikon im Menü „So geht's“).
+- **Level:** 24 Level auf 3 Karten (Gemüsebeet 1–8, Teichufer 9–16, Hinterhof 17–24 mit zwei Eingängen). Sterne: ★ geschafft, ★★ mind. 60 Leben übrig, ★★★ kein Leben verloren. Nach jeder Karte: **Endlos-Modus** mit Rekord.
+- **Dauerhafter Fortschritt:**
+  - **Samentüten** (normal 4 Karten, golden 6 Karten mit mind. 1 epischen). Chancen: Gewöhnlich 62 %, Selten 27 %, Episch 9 %, Legendär 2 %. Die erste Karte schaltet eine Pflanze frei.
+  - **Pflanzenstufen** 1–10 mit Karten + Blütenstaub 🌼, je +10 % Schaden. Seltenere brauchen weniger Karten.
+  - **Gärtnerstufe** (Erfahrung pro Partie): jede Stufe eine Samentüte, jede 5. eine goldene + 300 🌼, +5 Start-Samen pro Stufe.
+  - Feste Belohnungen beim ersten Schaffen: Level 2 Frostlilie, 4 Bambus, 6 Nektarblüte, 9 Blitzdistel, 12 Schnappkraut.
+  - **29 Erfolge** mit Blütenstaub-Belohnung, **Tagesgeschenk** (1 Tüte + 50 🌼 pro Tag).
+- Spielstand wird nach jeder Welle gespeichert („Weiterspielen“ im Menü). Tempo ×1/×2/×3, Wellen auf Wunsch automatisch starten.
+- Keine Werbung, keine Käufe, keine Wartezeiten.
+
+## Balance (automatisch geprüft in `tests/balance.test.ts`)
+
+Ein Computer-Spieler (`tests/autoplay.ts`) spielt die Level durch:
+- Nur mit der Hauptpflanze: Level 1–7 schaffbar (sie „trägt“), ab Level 8 nicht mehr.
+- Mit Dornenbusch + Sporenpilz: Karte 1 schaffbar, später wird es eng.
+- Mit allen Pflanzen auf Stufe 3–5: bis etwa Level 21; die letzten Level brauchen Stufe 6+.
+- Endlos endet (ab Welle 40 werden Schädlinge exponentiell zäher).
+
+## Technik
+
+| Datei | Inhalt |
+|---|---|
+| `src/config.ts` | Stellschrauben: Start-Samen, Leben, Wellenbonus, Erfahrung der Hauptpflanze, Seltenheiten, Kartenbedarf, Tütenpreise |
+| `src/enemies.ts` | Schädlinge (Leben, Tempo, Belohnung, Panzer, Tarnung, Flieger, Bosse) |
+| `src/plants.ts` | Pflanzen, Verbesserungswege, Hauptpflanzen-Stufen und Fähigkeiten, Werteberechnung |
+| `src/maps.ts` | Karten: Wege, Wasser, Steine, Beete |
+| `src/waves.ts` | Wellen (1–10 von Hand, danach berechnet) und die 24 Level |
+| `src/path.ts` | Weg-Geometrie |
+| `src/game.ts` | Spiellogik ohne Grafik: Wellen, Bewegung, Zielwahl, Geschosse, Schaden, Effekte, Fähigkeiten, Zwischenstand |
+| `src/meta.ts` | Gerätespeicher `wurzelwacht.v1`: Pflanzenstufen, Karten, Tüten, Gärtnerstufe, Sterne, Erfolge, Endlos-Rekorde |
+| `src/art.ts` | Zeichnungen der Pflanzen und Schädlinge (nur Canvas, keine Bilddateien) |
+| `src/render.ts` | Garten, Figuren, Geschosse, Effekte |
+| `src/main.ts` | Spielschleife (60 Schritte/s), Bildschirme, Steuerung |
+| `tests/` | Logik, Fortschritt, Balance |
+
+Befehle wie bei Revier, aber im Ordner `wurzelwacht-src/`. Link nach dem Merge: https://alexjaenike-ctrl.github.io/adventskalender-2026/wurzelwacht/
+
+## Stand Wurzelwacht
+
+| Etappe | Inhalt | Status |
+|---|---|---|
+| 1 | Grundspiel komplett: 3 Karten, 24 Level, Endlos, 9 Pflanzen mit Seltenheiten, 9 Schädlinge, Verbesserungen, Hauptpflanze mit Fähigkeiten, Samentüten, Pflanzenstufen, Gärtnerstufe, Erfolge, Tagesgeschenk, Speichern | ✅ fertig, wartet auf Test |
+| 2 | Wunschliste: Töne, mehr Karten/Level, weitere Hauptpflanzen, Tagesaufgaben, Feinschliff | offen |
