@@ -126,7 +126,7 @@ function teamBase(t) {
 }
 function teamUnits(t) {
   const b = teamBase(t), u = Object.assign({}, b.u), nm = Object.assign({}, b.nm);
-  const grow = S.sea ? (S.sea.n - 1) * 2 : 0;
+  const grow = S.sea ? Math.round(9 * (1 - Math.pow(.8, S.sea.n - 1))) : 0;   // Liga wird stärker, aber nicht endlos
   if (S.nova && S.nova.t === t) {
     for (const k in S.nova.c) {
       const pl = PLAYERS[cpi(k)], o = pl.ovr + ED[ced(k)].plus;
@@ -464,12 +464,15 @@ function finish() {
   if (G.po) tal = win ? [15000, 25000, 40000, 100000][G.po.round] : 8000;
   if (G.auto) tal = Math.round(tal * .6);
   else if (G.tv) tal = Math.round(tal * .8);
+  if (DSIM) tal = Math.round(tal * DSIM);
   if (buff("double") && win) tal *= 2;
   S.taler += tal; G.tal = tal;
   S.st.games++; S.st.tds += G.tds;
   if (win) S.st.wins++; else if (tie) S.st.ties++; else S.st.losses++;
   const mv = Object.entries(G.yds).sort((a, b) => b[1] - a[1])[0];
   G.mvp = mv ? {n:mv[0], y:mv[1]} : null;
+  const sea = S.sea; sea.tal = (sea.tal || 0) + tal; sea.yds = sea.yds || {};
+  for (const n in G.yds) sea.yds[n] = (sea.yds[n] || 0) + G.yds[n];
   seasonResult(G);
   if (S.tut === 3) S.tut = 4;
   checkAch();
@@ -536,13 +539,14 @@ function tvCatchUp() {
   const el = now() - t.away; t.away = 0;
   if (el < 60e3) return null;
   const out = {games:[], tal:0, cards:[], mins:Math.round(el / 60e3), seasons:0};
-  const st = t.style, rec = g => { out.games.push({opp:g.opp, a:g.sc[0], b:g.sc[1], po:g.po ? ROUNDS[g.po.round] : ""}); out.tal += g.tal; };
-  if (G && !G.over && G.tv) { tvAuto(st); rec(G); }
+  const st = t.style, rec = (g, rd) => { out.games.push({opp:g.opp, a:g.sc[0], b:g.sc[1], po:rd >= 0 ? ROUNDS[rd] : ""}); out.tal += g.tal; };
+  const poRd = () => S.sea && S.sea.po ? S.sea.po.round : -1;
+  if (G && !G.over && G.tv) { const rd = poRd(); tvAuto(st); rec(G, rd); }
   G = null;
   let n = Math.min(20, Math.floor(el / (TV_AWAY_MIN * 60e3)));
   while (n-- > 0) {
     if (!nextOpp()) { if (t.autoSea) { newSeason(); out.seasons++; } else break; }
-    gameStart(nextOpp()); G.tv = true; tvAuto(st); rec(G); G = null;
+    const rd = poRd(); gameStart(nextOpp()); G.tv = true; tvAuto(st); rec(G, rd); G = null;
   }
   if (t.autoPk) out.cards = tvAutoPacks();
   return out.games.length || out.cards.length ? out : null;
@@ -644,7 +648,7 @@ function playoffResult(g) {
   if (po.round === 3) {
     po.champ = true; S.sea.done = true; S.st.sb++;
     S.trophies.push({n:S.sea.n, y:new Date().getFullYear(), opp:g.opp, sc:g.sc.slice()});
-    S.packs.legend++; seasonEnd(); return;
+    S.packs[DSIM ? "gold" : "legend"]++; seasonEnd(); return;
   }
   const winners = po.matches.map(([x, y]) => { if (x === S.fav || y === S.fav) return S.fav; const s = simGame(x, y); return s[0] >= s[1] ? x : y; });
   const sd = seeds(po.conf);
@@ -655,11 +659,79 @@ function playoffResult(g) {
 function seasonEnd() {
   S.st.seasons++;
   const r = S.sea.rec[S.fav];
-  const bonus = r.w * 1500;
+  const bonus = Math.round(r.w * 1500 * (DSIM || 1));
   S.taler += bonus; S.sea.bonus = bonus;
+  // Vereinsgeschichte
+  const sea = S.sea, po = sea.po, mv = Object.entries(sea.yds || {}).sort((a, b) => b[1] - a[1])[0];
+  const lg = TEAMS.filter(t => t.k !== S.fav).reduce((a, t) => a + teamOvr(teamUnits(t.k).u), 0) / (TEAMS.length - 1);
+  S.hist = S.hist || [];
+  S.hist.push({n:sea.n, w:r.w, l:r.l, t:r.t, pf:r.pf, pa:r.pa, seed:po ? po.seed : 0, champ:!!(po && po.champ), rd:po && po.seed ? po.round : -1,
+    ovr:teamOvr(myUnits()), lg:Math.round(lg), mvp:mv ? {n:mv[0], y:mv[1]} : null, tal:(sea.tal || 0) + bonus, sim:DSIM ? 1 : 0});
+  if (S.hist.length > 60) S.hist.shift();
   checkAch();
 }
 const nextOpp = () => S.sea && !S.sea.done ? (S.sea.po ? S.sea.po.opp : S.sea.sched[S.sea.wk]) : null;
+
+// Ergebnis einer Saison in Worten
+const ausIn = rd => rd === 2 ? "Aus im Conference-Finale" : "Aus in der " + ROUNDS[rd];
+const histRes = h => h.champ ? "Super-Bowl-Sieger" : h.rd < 0 ? "Playoffs verpasst" : h.rd === 3 ? "Super-Bowl-Finalist" : ausIn(h.rd);
+
+/* ---------- Dynastie-Simulation: mehrere Saisons am Stück ---------- */
+let DSIM = 0;            // während der Simulation: Anteil der Taler (sonst 0 = aus)
+const DSIM_F = .3;       // 30 % der Taler, damit Simulieren nicht besser ist als Spielen
+function dynStart(o) {   // o = {more: weitere Saisons, style, inv: Taler in Packs stecken, pk: Packs öffnen}
+  if (G) return null;
+  DSIM = DSIM_F;
+  let fresh = false;
+  if (!S.sea || S.sea.done) { newSeason(); fresh = true; }
+  const D = {o, left:o.more, games:0, tal0:S.taler, talIn:0, spent:0, packs:0, best:[], h0:(S.hist || []).length, n0:S.sea.n, ovr0:teamOvr(myUnits()),
+    total:(S.sea.sched.length - S.sea.wk) + 3 + o.more * (S.sea.sched.length + 3)};
+  DSIM = 0;
+  return D;
+}
+function dynPacks(D) {
+  // Taler investieren: die Hälfte in die besten bezahlbaren Packs
+  if (D.o.inv) {
+    let budget = Math.floor(S.taler * .5);
+    const shop = Object.keys(PACKS).filter(t => PACKS[t].cost && PACKS[t].cost < 1e6).sort((a, b) => PACKS[b].cost - PACKS[a].cost);
+    for (let n = 0; n < 40; n++) {
+      const t = shop.find(t => PACKS[t].cost <= budget); if (!t) break;
+      buyPack(t); budget -= PACKS[t].cost; D.spent += PACKS[t].cost;
+    }
+  }
+  if (D.o.pk || D.o.inv) {
+    let got = [];
+    for (const t in PACKS) while (t !== "std" && S.packs[t] > 0 && got.length < 400) { const r = openPack(t); if (!r) break; got.push(...r); D.packs++; }
+    while (S.freeN > 0) { const r = openPack("std"); if (!r) break; got.push(...r); D.packs++; }
+    if (got.length) {
+      bestLineup();
+      got.forEach(c => D.best.push(c.k));
+      D.best = [...new Set(D.best)].sort((a, b) => cardWorth(b) - cardWorth(a)).slice(0, 6);
+    }
+  }
+}
+// Ein Schritt: ein Spiel, oder der Wechsel in eine neue Saison
+function dynStep(D) {
+  DSIM = DSIM_F;
+  try {
+    if (S.sea.done) {
+      if (D.left <= 0) return {fin:true};
+      D.left--; dynPacks(D); newSeason();
+      return {newSea:S.sea.n};
+    }
+    const opp = nextOpp(), rd = S.sea.po ? S.sea.po.round : -1, t0 = S.taler, wk = S.sea.wk;
+    gameStart(opp); G.tv = true; tvAuto(D.o.style);
+    const g = G; G = null; D.games++; D.talIn += S.taler - t0;
+    const ev = {opp, a:g.sc[0], b:g.sc[1], rd, wk, po:rd >= 0 ? ROUNDS[rd] : "", mvp:g.mvp};
+    if (S.sea.done) ev.seaEnd = S.hist[S.hist.length - 1];
+    return ev;
+  } finally { DSIM = 0; }
+}
+function dynSummary(D) {
+  const hs = (S.hist || []).slice(D.h0);
+  return {hs, seasons:hs.length, titles:hs.filter(h => h.champ).length, w:hs.reduce((a, h) => a + h.w, 0), l:hs.reduce((a, h) => a + h.l, 0), t:hs.reduce((a, h) => a + h.t, 0),
+    po:hs.filter(h => h.rd >= 0).length, tal:D.talIn, spent:D.spent, packs:D.packs, best:D.best, ovr0:D.ovr0, ovr1:teamOvr(myUnits())};
+}
 
 /* ---------- NOVA: KI-Rivalin, die selbst sammelt ---------- */
 function novaInit() {

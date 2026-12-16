@@ -101,12 +101,12 @@ const VIEWS = {
         <div class="mteams"><div>${badge(S.fav, "big")}<b>${TEAM[S.fav].s}</b><small>${recTxt(r)}</small></div><span class="vs">VS</span>
         <div>${badge(opp, "big")}<b>${TEAM[opp].s}</b><small>${recTxt(sea.rec[opp])}${nova ? " · 🤖 NOVA" : ""}</small></div></div>
         ${cmpBar("Gesamt", teamOvr(mu), teamOvr(ou))}${cmpBar("Offense", offOvr(mu), offOvr(ou))}${cmpBar("Defense", defOvr(mu), defOvr(ou))}
-        <button class="big" data-act="play">▶ Spiel starten</button><button class="tvbtn" data-act="tv"><span>📺</span><div><b>Liga-TV</b><small>Saison live laufen lassen · Autopilot</small></div><i>LIVE</i></button><button class="ghost" data-act="sim">⏩ Schnell simulieren <small>(60 % Taler)</small></button></div>`;
+        <button class="big" data-act="play">▶ Spiel starten</button><button class="tvbtn" data-act="tv"><span>📺</span><div><b>Liga-TV</b><small>Saison live laufen lassen · Autopilot</small></div><i>LIVE</i></button><button class="ghost" data-act="sim">⏩ Schnell simulieren <small>(60 % Taler)</small></button><button class="dynbtn" data-act="dyn"><span>🏛️</span><div><b>Dynastie-Simulation</b><small>Mehrere Saisons am Stück: 1, 3, 5 oder 10</small></div><i>⏩</i></button>${histBtn()}</div>`;
     } else {
       const po = sea.po;
-      h += `<div class="match"><div class="mhead">Saison ${sea.n} beendet</div><p class="center big2">${po && po.champ ? "🏆 SUPER-BOWL-SIEGER! 🏆" : po && po.seed ? (po.round === 3 ? "🥈 Super-Bowl-Finalist" : `Aus in der ${ROUNDS[po.round]}`) : "Playoffs verpasst"}</p>
+      h += `<div class="match"><div class="mhead">Saison ${sea.n} beendet</div><p class="center big2">${po && po.champ ? "🏆 SUPER-BOWL-SIEGER! 🏆" : po && po.seed ? (po.round === 3 ? "🥈 Super-Bowl-Finalist" : ausIn(po.round)) : "Playoffs verpasst"}</p>
         <p class="center">Bilanz ${recTxt(r)}${sea.bonus ? ` · Saisonbonus ${fmtN(sea.bonus)} Taler` : ""}</p>${po && po.log.length ? `<div class="polog">${po.log.map(l => `<p>${esc(l)}</p>`).join("")}</div>` : ""}
-        <button class="big" data-act="newsea">Saison ${sea.n + 1} starten</button><button class="tvbtn" data-act="tv"><span>📺</span><div><b>Saison ${sea.n + 1} im Liga-TV</b><small>Alles läuft von selbst – du schaust zu</small></div><i>LIVE</i></button><p class="hintp center">Die Liga wird stärker – und NOVA klüger.</p></div>`;
+        <button class="big" data-act="newsea">Saison ${sea.n + 1} starten</button><button class="tvbtn" data-act="tv"><span>📺</span><div><b>Saison ${sea.n + 1} im Liga-TV</b><small>Alles läuft von selbst – du schaust zu</small></div><i>LIVE</i></button><button class="dynbtn" data-act="dyn"><span>🏛️</span><div><b>Dynastie-Simulation</b><small>Mehrere Saisons am Stück: 1, 3, 5 oder 10</small></div><i>⏩</i></button>${histBtn()}<p class="hintp center">Die Liga wird stärker – und NOVA klüger.</p></div>`;
     }
     const rep = tendencyReport(), kn = Math.round(Math.min(1, S.ai.n / 200) * 100);
     h += `<div class="box ai"><h3>🧠 Die KI lernt dich kennen <small>${kn} %</small></h3><div class="meter"><i style="width:${kn}%"></i></div>
@@ -707,6 +707,126 @@ function tvAwayReport(o) {
 }
 function tvCheckAway() { const o = tvCatchUp(); if (o) { save(); render(true); tvAwayReport(o); } }
 
+/* ---------- Dynastie-Simulation ---------- */
+const histBtn = () => S.hist && S.hist.length ? `<button class="ghost" data-act="hist">📜 Vereinsgeschichte <small>(${S.hist.length} Saison${S.hist.length > 1 ? "s" : ""}, ${S.hist.filter(h => h.champ).length} 🏆)</small></button>` : "";
+const DYN = {D:null, t:0, fast:false, paused:false, o:{more:3, style:"bal", inv:1, pk:1}};
+function dynAsk() {
+  const o = DYN.o, sea = S.sea, cur = sea.done ? "die nächste Saison" : "den Rest dieser Saison";
+  modal(`<h2>🏛️ Dynastie-Simulation</h2><p class="hintp">Dein Trainer spielt ${cur} und danach so viele weitere Saisons, wie du willst. Du schaust im Zeitraffer zu: jedes Spiel, die Playoffs, jeder Super Bowl.</p>
+    <h4>Wie weit? <small class="hintp">bis zum Saisonende, dann noch +x Saisons</small></h4><div class="dch" id="dmore">${[[0, sea.done ? "1 Saison" : "Saisonende"], [1, "+1"], [3, "+3"], [5, "+5"], [10, "+10"]].map(([v, n]) => `<button class="${o.more === v ? "on" : ""}" data-v="${v}">${n}</button>`).join("")}</div>
+    <h4>Spielstil des Trainers</h4><div class="dch" id="dstyle">${Object.entries(STYLES).map(([k, x]) => `<button class="${o.style === k ? "on" : ""}" data-v="${k}">${x.ico} ${x.n}</button>`).join("")}</div>
+    <h4>Zwischen den Saisons</h4>
+    <label class="dtg"><input type="checkbox" id="dinv"${o.inv ? " checked" : ""}><span>🛒 Die Hälfte der Taler in Packs stecken und das Team verbessern</span></label>
+    <label class="dtg"><input type="checkbox" id="dpk"${o.pk ? " checked" : ""}><span>🎁 Eigene Packs öffnen und die beste Aufstellung wählen</span></label>
+    <p class="hintp">Die Liga wird jedes Jahr etwas stärker. In der Simulation gibt es 30 % der Taler, für einen Super-Bowl-Sieg ein Gold-Pack.</p>
+    <button class="big" data-act="dyngo">⏩ Simulation starten</button>`);
+  const m = $("#modal");
+  ["dmore", "dstyle"].forEach(id => $$(`#${id} button`, m).forEach(b => b.onclick = () => {
+    $$(`#${id} button`, m).forEach(x => x.classList.toggle("on", x === b));
+    if (id === "dmore") o.more = +b.dataset.v; else o.style = b.dataset.v;
+    snd("tap");
+  }));
+  $("#dinv", m).onchange = e => { o.inv = e.target.checked ? 1 : 0; };
+  $("#dpk", m).onchange = e => { o.pk = e.target.checked ? 1 : 0; };
+}
+function dynGo() {
+  closeModal(true);
+  const D = dynStart(Object.assign({}, DYN.o)); if (!D) return;
+  DYN.D = D; DYN.fast = false; DYN.paused = false; DYN.ach = [];
+  const el = document.createElement("div"); el.id = "dyn"; el.className = "game dyn"; document.body.appendChild(el);
+  el.innerHTML = `<div class="tvtop"><span class="live dynl">⏩ SIM</span><b>🏛️ DYNASTIE</b><small id="dyl"></small><button class="gx" data-act="dynstop">✕</button></div>
+    <div class="dynbar"><i id="dyp"></i></div>
+    <div class="dyncur" id="dyc"></div>
+    <div class="dynfeed" id="dyf"></div>
+    <div class="dyntl" id="dyt"></div>
+    <div class="tvctl"><div class="tvrow"><button class="tvb" data-act="dynpause" id="dypb">❚❚ Pause</button><button class="tvb take" data-act="dynfast">⚡ Sofort zum Ende</button></div></div>`;
+  tvWake(true);
+  dynSeasonCard(); dynTimeline();
+  DYN.t = setTimeout(dynTick, 400);
+}
+function dynSeasonCard() {
+  const c = $("#dyc"); if (!c) return;
+  const sea = S.sea, r = sea.rec[S.fav], po = sea.po, dv = divStand(TEAM[S.fav].div);
+  $("#dyl").textContent = `Saison ${sea.n}${po ? " · Playoffs" : ` · Woche ${Math.min(sea.wk + 1, sea.sched.length)}/${sea.sched.length}`}`;
+  c.innerHTML = `<div class="dsea"><div class="drec"><small>Saison ${sea.n}</small><b>${recTxt(r)}</b><span>${badge(S.fav)} Stärke ${teamOvr(myUnits())}</span></div>
+      <div class="dform">${sea.res.map(x => `<i class="${x.a > x.b ? "w" : x.a < x.b ? "l" : "t"}"></i>`).join("")}${Array.from({length:Math.max(0, sea.sched.length - sea.res.length)}, () => "<i></i>").join("")}</div></div>
+    <table class="tbl mini">${dv.map((k, i) => `<tr class="${k === S.fav ? "me" : ""}"><td>${i + 1}</td><td>${badge(k)} ${TEAM[k].s}</td><td>${recTxt(sea.rec[k])}</td></tr>`).join("")}</table>
+    ${po && po.log.length ? `<div class="dpo">${po.log.map(l => `<p>${esc(l)}</p>`).join("")}</div>` : ""}`;
+  const D = DYN.D, p = Math.min(1, D.games / D.total);
+  $("#dyp").style.width = (DYN.done ? 100 : p * 100) + "%";
+}
+function dynTimeline() {
+  const t = $("#dyt"); if (!t) return;
+  const hs = (S.hist || []).slice(DYN.D.h0);
+  t.innerHTML = hs.map(h => `<div class="dts${h.champ ? " ch" : h.rd >= 0 ? " po" : ""}"><small>S${h.n}</small><b>${h.w}-${h.l}</b><span>${h.champ ? "🏆" : h.rd === 3 ? "🥈" : h.rd >= 0 ? "🎟️" : "–"}</span></div>`).join("") || `<p class="hintp">Hier erscheinen deine fertigen Saisons.</p>`;
+  t.scrollLeft = t.scrollWidth;
+}
+function dynFeed(txt, cls) { const f = $("#dyf"); if (!f) return; const p = document.createElement("p"); p.className = cls || ""; p.innerHTML = txt; f.prepend(p); while (f.children.length > 5) f.lastChild.remove(); }
+function dynTick() {
+  clearTimeout(DYN.t);
+  const D = DYN.D; if (!D || !$("#dyn")) return;
+  if (DYN.paused) { DYN.t = setTimeout(dynTick, 250); return; }
+  if (DYN.fast) {   // alles auf einmal (in Häppchen, damit die Seite nicht hängt)
+    for (let i = 0; i < 40; i++) { const e = dynStep(D); if (e.fin) { dynEnd(); return; } }
+    dynSeasonCard(); dynTimeline(); DYN.t = setTimeout(dynTick, 0); return;
+  }
+  const e = dynStep(D);
+  if (e.fin) { dynEnd(); return; }
+  let wait = 170;
+  if (e.newSea) { dynFeed(`📅 <b>Saison ${e.newSea}</b> beginnt${D.o.inv || D.o.pk ? ` · Team-Stärke jetzt <b>${teamOvr(myUnits())}</b>` : ""}`, "sys"); wait = 900; }
+  else {
+    const win = e.a > e.b, tie = e.a === e.b;
+    dynFeed(`${e.po ? `<em>${e.po}</em> ` : ""}<b class="${win ? "okc" : tie ? "" : "bad"}">${win ? "S" : tie ? "U" : "N"}</b> ${badge(e.opp)} ${TEAM[e.opp].s} <b>${e.a}:${e.b}</b>`, win ? "good" : tie ? "" : "bad");
+    if (e.rd >= 0) { wait = e.rd === 3 ? 1400 : 800; snd(win ? "coin" : "bad"); }
+    if (e.seaEnd) {
+      const h = e.seaEnd;
+      wait = 1900;
+      if (h.champ) { dynBanner(`🏆 SUPER-BOWL-SIEG! 🏆<small>Saison ${h.n} · Titel Nr. ${(S.hist || []).filter(x => x.champ).length}</small>`, "ch"); snd("win"); confetti(80); vib([60, 40, 120]); wait = 2800; }
+      else dynBanner(`Saison ${h.n}: ${h.w}-${h.l}<small>${histRes(h)}</small>`, h.rd >= 0 ? "po" : "");
+      dynTimeline();
+    }
+  }
+  dynSeasonCard();
+  DYN.t = setTimeout(dynTick, wait);
+}
+function dynBanner(html, cls) {
+  const el = $("#dyn"); if (!el) return;
+  const b = document.createElement("div"); b.className = "dynban " + (cls || ""); b.innerHTML = html; el.appendChild(b); setTimeout(() => b.remove(), 2600);
+}
+function dynEnd() {
+  clearTimeout(DYN.t); DYN.done = true; save();
+  while (FX.length) { const f = FX.shift(); if (f.t === "ach") DYN.ach.push(f.a.n); }
+  const el = $("#dyn"); if (!el) return;
+  const sm = dynSummary(DYN.D), hs = sm.hs;
+  const mx = Math.max(...hs.map(h => Math.max(h.ovr, h.lg)), 70), mn = Math.min(...hs.map(h => Math.min(h.ovr, h.lg)), 60) - 4;
+  const bestS = hs.slice().sort((a, b) => (b.champ - a.champ) || (b.w - a.w))[0];
+  el.innerHTML = `<div class="tvtop"><span class="live dynl">FERTIG</span><b>🏛️ DEINE DYNASTIE</b><button class="gx" data-act="dynclose">✕</button></div>
+    <div class="dynsum">
+      <div class="dtro">${sm.titles ? "🏆".repeat(Math.min(sm.titles, 10)) : "🏈"}</div>
+      <h2>${sm.titles ? `${sm.titles}× Super-Bowl-Sieger!` : sm.po ? `${sm.po}× in den Playoffs` : "Ein hartes Jahrzehnt"}</h2>
+      <div class="pstats"><p>Saisons<b>${sm.seasons}</b></p><p>Bilanz<b>${sm.w}-${sm.l}${sm.t ? "-" + sm.t : ""}</b></p><p>Playoffs<b>${sm.po}×</b></p>
+        <p>Taler verdient<b>${fmtK(sm.tal)}</b></p><p>In Packs gesteckt<b>${fmtK(sm.spent)}</b></p><p>Team-Stärke<b>${sm.ovr0} → ${sm.ovr1}</b></p></div>
+      <h4>Stärke pro Saison <small>(rot: dein Team, grau: Liga-Schnitt)</small></h4>
+      <div class="dchart">${hs.map(h => `<div class="dcol${h.champ ? " ch" : ""}"><div class="dbars"><i class="me" style="height:${(h.ovr - mn) / (mx - mn) * 100}%"></i><i class="lg" style="height:${(h.lg - mn) / (mx - mn) * 100}%"></i></div><span>${h.champ ? "🏆" : h.w}</span><small>S${h.n}</small></div>`).join("")}</div>
+      ${bestS ? `<p class="center">⭐ Beste Saison: <b>Saison ${bestS.n}</b> mit ${bestS.w}-${bestS.l} (${histRes(bestS)})</p>` : ""}
+      <h4>Saison für Saison</h4>
+      <div class="res">${hs.map(h => `<p class="${h.champ ? "w" : h.rd < 0 ? "l" : ""}"><b class="sn">S${h.n}</b> ${h.w}-${h.l}${h.t ? "-" + h.t : ""} · ${histRes(h)}${h.mvp ? ` · ⭐ ${esc(lastName(h.mvp.n))}` : ""}<em>${h.champ ? "🏆" : h.rd === 3 ? "🥈" : ""}</em></p>`).join("")}</div>
+      ${DYN.ach.length ? `<h4>🏅 Neue Erfolge</h4><p>${DYN.ach.map(esc).join(" · ")} <small class="hintp">(Belohnung im Menü)</small></p>` : ""}
+      ${sm.best.length ? `<h4>🎁 Beste Karten aus ${sm.packs} Packs</h4><div class="cgrid">${sm.best.slice(0, 3).map(k => cardHTML(k)).join("")}</div>` : ""}
+      <button class="big" data-act="dynclose">Fertig</button>
+    </div>`;
+  if (sm.titles) confetti(60);
+}
+function dynClose() { clearTimeout(DYN.t); tvWake(false); const el = $("#dyn"); if (el) el.remove(); DYN.D = null; DYN.done = false; save(); render(true); }
+function histModal() {
+  const hs = (S.hist || []).slice().reverse(), ti = hs.filter(h => h.champ).length;
+  const all = hs.reduce((a, h) => ({w:a.w + h.w, l:a.l + h.l}), {w:0, l:0});
+  modal(`<h2>📜 Vereinsgeschichte</h2><p class="hintp">${TEAM[S.fav].n} · ${hs.length} Saisons · ${all.w}-${all.l}</p>
+    <div class="dtro">${ti ? "🏆".repeat(Math.min(ti, 12)) : ""}</div>
+    <div class="res">${hs.map(h => `<p class="${h.champ ? "w" : h.rd < 0 ? "l" : ""}"><b class="sn">S${h.n}</b> ${h.w}-${h.l}${h.t ? "-" + h.t : ""} · ${histRes(h)}${h.mvp ? ` · ⭐ ${esc(lastName(h.mvp.n))}` : ""}<em>${h.sim ? "⏩ " : ""}${h.champ ? "🏆" : h.rd === 3 ? "🥈" : ""}</em></p>`).join("")}</div>
+    <p class="hintp">⏩ = simuliert</p>`);
+}
+
 /* ---------- Minispiele ---------- */
 function fgKick(dist, k, done, title) {
   const zone = clamp(34 - (dist - 20) * .55 + (k - 80) * .45, 7, 40), wind = rnd(-1, 1) * dist / 8, center = clamp(50 + wind, zone / 2 + 2, 98 - zone / 2);
@@ -885,6 +1005,13 @@ const ACT = Object.assign({
   tvseason() { tvSeasonEnd(); },
   tvnewsea() { newSeason(); tvNextGame(); },
   tvtake() { tvTake(); },
+  dyn() { dynAsk(); },
+  dyngo() { dynGo(); },
+  dynpause() { DYN.paused = !DYN.paused; const b = $("#dypb"); if (b) b.textContent = DYN.paused ? "▶ Weiter" : "❚❚ Pause"; },
+  dynfast() { DYN.fast = true; DYN.paused = false; dynTick(); },
+  dynstop() { DYN.D.left = 0; DYN.fast = true; DYN.paused = false; dynTick(); },
+  dynclose() { dynClose(); },
+  hist() { histModal(); },
   gclose() { const g = $("#game"); if (g) g.remove(); closeModal(true); G = null; anim = false; save(); render(true); },
   gauto2() { closeModal(true); if (G && !G.over) { G.auto = true; autoPlay(); } const g = $("#game"); if (g) g.remove(); anim = false; gameOver(); }
 }, GA);
@@ -912,8 +1039,9 @@ function boot() {
 function loop() {
   if (!S.fav) return;
   freeUpdate(); novaTick();
+  if ($("#dyn")) { while (FX.length) { const f = FX.shift(); if (f.t === "ach") DYN.ach.push(f.a.n); } }   // in der Simulation sammeln statt einblenden
   while (FX.length) { const f = FX.shift(); if (f.t === "ach") toast(`🏅 Erfolg: ${esc(f.a.n)} – Belohnung im Menü`, "acht", 3500); }
-  if (!$("#modal") && !$("#game") && !$("#simtv")) render(false); else renderTop();
+  if (!$("#modal") && !$("#game") && !$("#simtv") && !$("#dyn")) render(false); else renderTop();
   if (now() - S.t > 5000) save();
 }
 document.addEventListener("DOMContentLoaded", () => {
