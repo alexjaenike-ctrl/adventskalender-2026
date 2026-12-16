@@ -8,6 +8,7 @@ Ein Football-Spiel für nebenbei, als Handy-App (PWA). Du übernimmst dein Liebl
 - **Scout-Angebote und Verkauf:** Täglich 5 Spieler zum Direktkauf (doppelter Wert). Überzählige Spieler lassen sich verkaufen (8 % des Werts).
 - **Team:** 11 Positionen. Spieler deines Lieblingsteams bekommen Team-Chemie (+2).
 - **Spiel:** 5 Spielzüge gegen 4 Abwehr-Formationen. Die Gegner-KI merkt sich, was du in welcher Lage spielst. Wer berechenbar ist, wird durchschaut. Field Goals schießt du selbst als Timing-Minispiel.
+- **📺 Liga-TV (zum Nebenbei-Laufenlassen):** Die Saison spielt sich live von selbst, mit Spielfeld, Siegchance, Statistik und einem Laufband mit den Ergebnissen der anderen Spiele und der Tabelle. Du stellst Tempo (1× bis 8× oder sofort), Spielstil (ausgewogen, offensiv, sicher) und Autopilot ein. Auf Wunsch öffnen sich Gratis-Packs und neue Saisons von selbst. Mit „🎮 Selbst“ übernimmst du jederzeit. Der Bildschirm bleibt dabei an. Legst du das Handy weg, läuft die Liga weiter (ein Spiel alle 10 Minuten, höchstens 20) und du bekommst danach eine Zusammenfassung. Liga-TV gibt 80 % der Taler, schnelles Simulieren 60 %.
 - **NOVA:** Eine KI-Rivalin übernimmt das stärkste Team deiner Division. Sie öffnet selbst Packs, wird stärker und liest dich schneller.
 - **Saison:** 14 Spiele, Tabelle, Playoffs mit 7 Teams je Conference und der Super Bowl. Danach folgt eine neue, schwerere Saison.
 - **Album:** 32 Teams × 11 Spieler mit Belohnungen für komplette Teams.

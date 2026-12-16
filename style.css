@@ -326,3 +326,57 @@ details.cheap{margin-top:12px;background:var(--bg3);border-radius:12px;padding:1
 .wcd{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:900;color:#fff;text-shadow:0 0 30px #ffcc33;z-index:3;background:#000a}
 .pk3d.torn{animation:tear .55s forwards!important}.pk3d.jolt{animation:jolt .35s!important}
 .popen{position:relative}.pcount{z-index:20}
+/* ---------- Liga-TV ---------- */
+.tvbtn{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0;padding:10px 12px;border-radius:14px;border:1px solid #ff4d5e66;background:linear-gradient(110deg,#2a0b14,#121d3a 55%);color:var(--tx);text-align:left;position:relative;overflow:hidden}
+.tvbtn>span{font-size:28px}.tvbtn b{display:block;font-size:16px}.tvbtn small{color:var(--mu);font-size:12px}
+.tvbtn i{margin-left:auto;font-style:normal;font-weight:900;font-size:11px;color:#fff;background:var(--bad);padding:3px 7px;border-radius:6px;animation:livep 1.4s infinite}
+.tvbtn::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff14 50%,transparent 70%);transform:translateX(-100%);animation:tvshine 3.5s infinite}
+@keyframes tvshine{60%,100%{transform:translateX(100%)}}
+@keyframes livep{50%{opacity:.45}}
+.game.tv{background:radial-gradient(90% 40% at 50% 0,#1a2c5c,transparent),linear-gradient(180deg,#05080f,#0b1428);z-index:45}
+.tvtop{display:flex;align-items:center;gap:8px;padding:8px 12px 4px;font-size:13px}
+.tvtop b{letter-spacing:.12em}.tvtop small{color:var(--mu);margin-left:4px}.tvtop .gx{margin-left:auto;position:static}
+.live{color:#fff;background:var(--bad);font-weight:900;font-size:11px;padding:2px 7px;border-radius:5px;animation:livep 1.4s infinite}
+.game.tv .sb{margin:4px 10px 0;border-radius:12px;border:1px solid #ffffff22;background:linear-gradient(90deg,color-mix(in srgb,var(--fc1) 35%,#000a),#000a 40%,#000a 60%,#0008)}
+.game.tv .sb b#s0,.game.tv .sb b#s1{font-size:30px;transition:transform .3s}
+.game.tv .gfield{height:132px}
+.tvban{position:absolute;inset:auto 0 30%;text-align:center;font-weight:900;font-size:22px;z-index:6;color:#fff;background:linear-gradient(90deg,transparent,var(--fc1),transparent);padding:6px 0;animation:tvban 1.8s forwards;text-shadow:0 2px 6px #000}
+@keyframes tvban{0%{transform:scaleX(0);opacity:0}15%{transform:scaleX(1.1);opacity:1}25%{transform:scaleX(1)}85%{opacity:1}100%{opacity:0}}
+.wp{display:flex;align-items:center;gap:8px;margin:8px 12px 0;font-size:11px;font-weight:800}
+.wp div{flex:1;height:8px;border-radius:5px;background:#3a4466;overflow:hidden}
+.wp i{display:block;height:100%;background:linear-gradient(90deg,var(--fc1),var(--fc2));transition:width .8s;border-radius:5px}
+.wp b{min-width:34px;text-align:center}.wp b:first-child{color:var(--fc2)}.wp b:last-child{color:var(--mu)}
+.wp::before{content:"Siegchance";position:absolute;margin-top:-22px;left:50%;transform:translateX(-50%);color:var(--mu);font-weight:600;font-size:10px}
+.wp{position:relative;padding-top:6px}
+.tvstats{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;margin:6px 10px 0;font-size:12px;color:var(--mu)}
+.tvstats b{color:var(--tx)}
+.game.tv .gfeed{flex:1;min-height:70px;overflow:hidden}
+.ticker{overflow:hidden;background:#000c;border-top:1px solid #ffffff22;border-bottom:1px solid #ffffff22;white-space:nowrap;flex:none}
+.tk{display:inline-flex;gap:18px;padding:6px 0;animation:tick 40s linear infinite;will-change:transform}
+@keyframes tick{to{transform:translateX(-50%)}}
+.tki{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:0 4px;border-radius:6px;transition:background .4s}
+.tki .tb{width:22px;height:22px;font-size:8px;border-width:2px}
+.tki.hot{animation:tkhot 1.6s}.tki.fin{color:var(--mu)}
+.tki.lbl{color:var(--gold)}.tki.tst{font-weight:600}
+@keyframes tkhot{0%,40%{background:var(--gold);color:#000}100%{background:transparent}}
+.tvctl{padding:6px 8px 8px;display:flex;flex-direction:column;gap:5px;flex:none}
+.tvrow{display:flex;gap:5px}
+.tvb{flex:1;min-width:0;padding:7px 4px;border-radius:9px;border:1px solid var(--ln);background:var(--bg2);color:var(--tx);font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvb.on{background:color-mix(in srgb,var(--fc2) 25%,var(--bg2));border-color:var(--fc2);color:#fff}
+.tvb.take{background:linear-gradient(90deg,var(--fc1),#9b0f1c);border-color:transparent}
+.tvb:disabled{opacity:.4}
+.tvint{position:absolute;inset:0;z-index:20;background:#05080fee;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;animation:fadein .4s}
+.game.tv>.tvint:not(#tvint){position:relative;inset:auto;flex:1}
+.tvint .gover{width:100%;max-width:420px}
+.tvwk{color:var(--mu);display:block;text-align:center}
+.tvcd{color:var(--mu);text-align:center}.tvcd b{color:var(--gold);font-size:18px}
+.tvpk{font-size:13px}
+.tbl.mini{width:100%;font-size:13px;margin:8px 0}.tbl.mini td{padding:3px 4px}.tbl.mini tr.me{color:var(--gold);font-weight:800}
+.polog p{font-size:13px;color:var(--mu)}
+.away{background:var(--bg2);border-radius:12px;padding:10px;margin:8px 0}.okc{color:var(--good)}
+.res p{display:flex;align-items:center;gap:6px;font-size:13px;padding:3px 0;border-bottom:1px solid var(--ln)}
+.res p em{margin-left:auto;font-style:normal;font-weight:800}.res p.w b{color:var(--good)}.res p.l b{color:var(--bad)}
+.cgrid.c1{grid-template-columns:minmax(0,160px);justify-content:center}
+@keyframes fadein{from{opacity:0}}
+.tvb[data-act="tvpause"]{flex:.8;font-weight:900;letter-spacing:-.15em}.tvb[data-act="tvskip"]{flex:1.3}.tvb.take{flex:1.1}
+.tvhelp{font-size:11px;color:var(--mu);text-align:center}

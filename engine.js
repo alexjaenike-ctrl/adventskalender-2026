@@ -25,7 +25,7 @@ function fresh() {
   return {v:1, fav:null, taler:20000, eco:2, cards:{}, lineup:{}, freeN:2, freeAt:now() + FREE_PACK_H * H, packs:{}, offers:null,
     sea:null, ai:{m:{}, n:0, d:[1, 1, 1, 1]}, nova:null, doors:{}, doorGames:{}, cos:{}, buffs:{}, gift:{day:"", streak:0},
     album:{}, st:{games:0, wins:0, losses:0, ties:0, tds:0, packs:0, sb:0, po:0, seasons:0, bigPlays:0}, trophies:[], ach:{},
-    snd:true, vib:true, tut:0, created:now(), t:now()};
+    snd:true, vib:true, tut:0, tv:{speed:2, style:"bal", auto:1, autoPk:1, autoSea:0, away:0}, created:now(), t:now()};
 }
 function load() {
   let d = null;
@@ -33,6 +33,7 @@ function load() {
   S = d && d.v === 1 ? Object.assign(fresh(), d) : fresh();
   const f = fresh(); for (const k in f.st) if (S.st[k] == null) S.st[k] = f.st[k];
   for (const k in PACKS) if (!S.packs[k]) S.packs[k] = 0;
+  S.tv = Object.assign({speed:2, style:"bal", auto:1, autoPk:1, autoSea:0, away:0}, S.tv || {});
   if (!S.eco) { S.taler *= 10; S.eco = 2; S.offers = null; }   // Umstellung auf die neue Währung (×10)
   if (S.fav) { freeUpdate(); novaTick(); }
   return S;
@@ -441,6 +442,7 @@ function finish() {
   tal += G.tds * 600;
   if (G.po) tal = win ? [15000, 25000, 40000, 100000][G.po.round] : 8000;
   if (G.auto) tal = Math.round(tal * .6);
+  else if (G.tv) tal = Math.round(tal * .8);
   if (buff("double") && win) tal *= 2;
   S.taler += tal; G.tal = tal;
   S.st.games++; S.st.tds += G.tds;
@@ -453,7 +455,93 @@ function finish() {
   return G;
 }
 
+/* ---------- Liga-TV: der Computer coacht dein Team ---------- */
+const STYLES = {
+  bal:{n:"Ausgewogen", ico:"⚖️", w:[.2, .18, .24, .16, .22], go:2, fg:50},
+  off:{n:"Offensiv", ico:"🔥", w:[.12, .14, .26, .26, .22], go:4, fg:44},
+  def:{n:"Sicher", ico:"🧱", w:[.3, .26, .26, .05, .13], go:1, fg:56}
+};
+const TV_AWAY_MIN = 10;   // im Hintergrund: ein Spiel alle 10 Minuten
+const kickChance = (k, d) => clamp(1.05 - (d - 20) * .018 + (k - 80) * .01, .05, .97);
+function coachCall(st) {
+  const ST = STYLES[st] || STYLES.bal, p = predict(bucket(G.down, G.togo));
+  const w = {}; ST.w.forEach((x, i) => { w[i] = x * (1.35 - p[i]); });   // schwer berechenbar bleiben
+  if (G.togo >= 9 && G.down >= 3) { w[3] *= 1.6; w[2] *= 1.3; }
+  if (G.togo <= 2) { w[0] *= 1.6; w[1] *= 1.2; }
+  return +wpick(w);
+}
+function coachFourth(st) {
+  const ST = STYLES[st] || STYLES.bal, d = fgDist();
+  if (G.togo <= ST.go && G.ball >= 45) return "go";
+  if (d <= ST.fg) return "fg";
+  if (G.ball >= 60 && G.togo <= ST.go + 1) return "go";
+  return "punt";
+}
+function coachDef() { const d = S.ai.d, mn = Math.min(...d); const c = [0, 1, 2, 3].filter(i => d[i] <= mn * 1.25 + .3); return R() < .7 ? pick(c) : ri(0, 3); }
+// Ein Schritt des Spiels, gibt die Ereignisse zum Anzeigen zurück
+function simStep(st) {
+  if (!G || G.over) return [];
+  if (G.need === "call") { const o = coachCall(st), ev = myCall(o); ev.play = o; return [ev]; }
+  if (G.need === "fourth") {
+    const c = coachFourth(st), from = G.ball, r = fourth(c);
+    if (c === "fg") { const d = fgDist(), ok = R() < kickChance(G.me.K, d), k = kickResult(ok); return [{side:"me", txt:`4. Versuch: Field Goal aus ${d} Yards …`}, Object.assign(k, {side:"me", kick:true, ok, to:from})]; }
+    if (c === "punt") return [{side:"me", txt:"4. Versuch: " + r.txt, end:"punt", to:Math.min(100, from + 38)}];
+    return [{side:"me", txt:"4. Versuch: Wir spielen ihn aus! 💪"}];
+  }
+  if (G.need === "def") { const d = coachDef(); return [{side:"ai", sys:true, txt:`Abwehr: ${DEFS[d].ico} ${DEFS[d].n}`}].concat(aiDrive(d)); }
+  if (G.need === "kick") { const d = fgDist(), ok = R() < kickChance(G.me.K, d); return [Object.assign(kickResult(ok), {side:"me", kick:true, ok})]; }
+  if (G.need === "next") { nextDrive(); return [{side:G.over ? "" : G.poss, drive:true}]; }
+  return [];
+}
+function tvAuto(st) { let g = 0; while (G && !G.over && g++ < 600) simStep(st); }
+// Siegchance aus Spielstand, Ballbesitz, Reststrecke und Teamstärke
+function winProb() {
+  if (!G) return .5;
+  if (G.over) return G.sc[0] > G.sc[1] ? 1 : G.sc[0] < G.sc[1] ? 0 : .5;
+  const left = Math.max(0, G.maxDr - G.dr), pos = G.poss === "me" ? 1 : -1;
+  const diff = G.sc[0] - G.sc[1] + pos * (1.5 + (G.poss === "me" ? G.ball : 100 - G.ball) / 40) + (teamPower(S.fav) - teamPower(G.opp)) * .3 * left / 10;
+  return clamp(1 / (1 + Math.exp(-diff / (2.2 + left * 1.7))), .01, .99);
+}
+// Freie Packs automatisch öffnen und die Aufstellung verbessern
+function tvAutoPacks() {
+  const got = []; got.packs = 0;
+  while (packAvail("std") > 0 && S.freeN > 0) { const r = openPack("std"); if (!r) break; got.push(...r); got.packs++; }
+  if (got.length) bestLineup();
+  return got;
+}
+// Während du weg warst: ein Spiel alle 10 Minuten (höchstens 20)
+function tvCatchUp() {
+  const t = S.tv; if (!S.fav || !t.away) return null;
+  const el = now() - t.away; t.away = 0;
+  if (el < 60e3) return null;
+  const out = {games:[], tal:0, cards:[], mins:Math.round(el / 60e3), seasons:0};
+  const st = t.style, rec = g => { out.games.push({opp:g.opp, a:g.sc[0], b:g.sc[1], po:g.po ? ROUNDS[g.po.round] : ""}); out.tal += g.tal; };
+  if (G && !G.over && G.tv) { tvAuto(st); rec(G); }
+  G = null;
+  let n = Math.min(20, Math.floor(el / (TV_AWAY_MIN * 60e3)));
+  while (n-- > 0) {
+    if (!nextOpp()) { if (t.autoSea) { newSeason(); out.seasons++; } else break; }
+    gameStart(nextOpp()); G.tv = true; tvAuto(st); rec(G); G = null;
+  }
+  if (t.autoPk) out.cards = tvAutoPacks();
+  return out.games.length || out.cards.length ? out : null;
+}
+
 /* ---------- Saison ---------- */
+// Die anderen Spiele der Woche (werden vorab ausgewürfelt, damit Liga-TV sie live im Ticker zeigen kann)
+const scoreTimes = sc => Array.from({length:sc > 0 ? Math.max(1, Math.round(sc / 7)) : 0}, () => rnd(.03, .98)).sort((a, b) => a - b);
+function weekGames() {
+  const sea = S.sea;
+  if (!sea || sea.po || sea.done) return [];
+  if (!sea.wg || sea.wg.wk !== sea.wk) {
+    const opp = sea.sched[sea.wk], others = shuffle(TEAMS.map(t => t.k).filter(k => k !== S.fav && k !== opp)), g = [];
+    for (let i = 0; i + 1 < others.length; i += 2) { const r = simGame(others[i], others[i + 1]); g.push({a:others[i], b:others[i + 1], sa:r[0], sb:r[1], ta:scoreTimes(r[0]), tb:scoreTimes(r[1])}); }
+    sea.wg = {wk:sea.wk, g};
+  }
+  return sea.wg.g;
+}
+// Zwischenstand eines anderen Spiels beim Anteil f (0 … 1) der Spielzeit
+const liveScore = (sc, ts, f) => f >= 1 ? sc : !ts.length ? 0 : Math.round(sc * ts.filter(t => t <= f).length / ts.length);
 function newSeason() {
   const n = S.sea ? S.sea.n + 1 : 1, me = TEAM[S.fav];
   const div = TEAMS.filter(t => t.div === me.div && t.k !== me.k).map(t => t.k);
@@ -481,8 +569,7 @@ function seasonResult(g) {
   if (g.po) { playoffResult(g); return; }
   addRec(S.fav, g.opp, g.sc[0], g.sc[1]);
   sea.res.push({opp:g.opp, a:g.sc[0], b:g.sc[1]});
-  const others = shuffle(TEAMS.map(t => t.k).filter(k => k !== S.fav && k !== g.opp));
-  for (let i = 0; i + 1 < others.length; i += 2) { const s = simGame(others[i], others[i + 1]); addRec(others[i], others[i + 1], s[0], s[1]); }
+  weekGames().forEach(x => addRec(x.a, x.b, x.sa, x.sb));
   sea.wk++;
   if (sea.wk >= sea.sched.length) startPlayoffs();
 }

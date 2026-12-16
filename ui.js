@@ -97,12 +97,12 @@ const VIEWS = {
         <div class="mteams"><div>${badge(S.fav, "big")}<b>${TEAM[S.fav].s}</b><small>${recTxt(r)}</small></div><span class="vs">VS</span>
         <div>${badge(opp, "big")}<b>${TEAM[opp].s}</b><small>${recTxt(sea.rec[opp])}${nova ? " · 🤖 NOVA" : ""}</small></div></div>
         ${cmpBar("Gesamt", teamOvr(mu), teamOvr(ou))}${cmpBar("Offense", offOvr(mu), offOvr(ou))}${cmpBar("Defense", defOvr(mu), defOvr(ou))}
-        <button class="big" data-act="play">▶ Spiel starten</button><button class="ghost" data-act="sim">⏩ Schnell simulieren <small>(60 % Taler)</small></button></div>`;
+        <button class="big" data-act="play">▶ Spiel starten</button><button class="tvbtn" data-act="tv"><span>📺</span><div><b>Liga-TV</b><small>Saison live laufen lassen · Autopilot</small></div><i>LIVE</i></button><button class="ghost" data-act="sim">⏩ Schnell simulieren <small>(60 % Taler)</small></button></div>`;
     } else {
       const po = sea.po;
       h += `<div class="match"><div class="mhead">Saison ${sea.n} beendet</div><p class="center big2">${po && po.champ ? "🏆 SUPER-BOWL-SIEGER! 🏆" : po && po.seed ? (po.round === 3 ? "🥈 Super-Bowl-Finalist" : `Aus in der ${ROUNDS[po.round]}`) : "Playoffs verpasst"}</p>
         <p class="center">Bilanz ${recTxt(r)}${sea.bonus ? ` · Saisonbonus ${fmtN(sea.bonus)} Taler` : ""}</p>${po && po.log.length ? `<div class="polog">${po.log.map(l => `<p>${esc(l)}</p>`).join("")}</div>` : ""}
-        <button class="big" data-act="newsea">Saison ${sea.n + 1} starten</button><p class="hintp center">Die Liga wird stärker – und NOVA klüger.</p></div>`;
+        <button class="big" data-act="newsea">Saison ${sea.n + 1} starten</button><button class="tvbtn" data-act="tv"><span>📺</span><div><b>Saison ${sea.n + 1} im Liga-TV</b><small>Alles läuft von selbst – du schaust zu</small></div><i>LIVE</i></button><p class="hintp center">Die Liga wird stärker – und NOVA klüger.</p></div>`;
     }
     const rep = tendencyReport(), kn = Math.round(Math.min(1, S.ai.n / 200) * 100);
     h += `<div class="box ai"><h3>🧠 Die KI lernt dich kennen <small>${kn} %</small></h3><div class="meter"><i style="width:${kn}%"></i></div>
@@ -370,13 +370,20 @@ function gameOpen(simOnly) {
   const opp = nextOpp(); if (!opp) return;
   gameStart(opp);
   if (simOnly) { G.auto = true; autoPlay(); gameOver(); return; }
+  gameUI(false);
+}
+function fieldHTML() {
+  return `<div class="gfield"><div class="ez l" style="--c1:${TEAM[S.fav].c1}"><span>${TEAM[S.fav].s}</span></div><div class="yards">${Array.from({length:9}, (_, i) => `<i style="left:${5 + (i + 1) * 9}%"><b>${[10, 20, 30, 40, 50, 40, 30, 20, 10][i]}</b></i>`).join("")}</div>
+      <div class="ez r" style="--c1:${TEAM[G.opp].c1}"><span>${TEAM[G.opp].s}</span></div><div class="los"></div><div class="fdl"></div><div class="ball">🏈</div><div class="crowd"></div><div class="gflake"></div><div class="pop"></div></div>`;
+}
+function gameUI(resume) {
   const g = document.createElement("div"); g.id = "game"; g.className = "game" + (S.cos.snow === 1 ? " snow" : "") + (S.cos.jersey === 1 ? " jersey" : "");
   g.innerHTML = `<div class="sb"><div class="sbt">${badge(S.fav)}<b id="s0">0</b></div><div class="sbm"><b id="gq">Q1</b><small id="gposs"></small></div><div class="sbt r"><b id="s1">0</b>${badge(G.opp)}</div><button class="gx" data-act="gquit">✕</button></div>
-    <div class="gfield"><div class="ez l" style="--c1:${TEAM[S.fav].c1}"><span>${TEAM[S.fav].s}</span></div><div class="yards">${Array.from({length:9}, (_, i) => `<i style="left:${5 + (i + 1) * 9}%"><b>${[10, 20, 30, 40, 50, 40, 30, 20, 10][i]}</b></i>`).join("")}</div>
-      <div class="ez r" style="--c1:${TEAM[G.opp].c1}"><span>${TEAM[G.opp].s}</span></div><div class="los"></div><div class="fdl"></div><div class="ball">🏈</div><div class="crowd"></div><div class="gflake"></div><div class="pop"></div></div>
+    ${fieldHTML()}
     <div class="gsit"><b id="gdown"></b><span id="gread"></span></div>
     <div class="gfeed" id="gfeed"></div><div class="gctl" id="gctl"></div>`;
   document.body.appendChild(g);
+  if (resume) { feed("🎮 Du übernimmst! Jetzt sagst du die Spielzüge an.", "tip"); gUpdate(); return; }
   feed(`Anpfiff! ${G.first === "me" ? TEAM[S.fav].s : TEAM[G.opp].s} beginnt.`, "sys");
   if (S.nova && S.nova.t === G.opp) feed("🤖 NOVA coacht den Gegner – sie liest dich schneller!", "sys");
   if (S.tut <= 3) { S.tut = 3; feed("🧢 Tipp: Wähle unten einen Spielzug. Wechsle ab – die KI merkt sich Muster!", "tip"); }
@@ -503,6 +510,198 @@ function fireworks() {
   for (let i = 0; i < 8; i++) { const b = document.createElement("i"); b.style.left = rnd(10, 90) + "%"; b.style.top = rnd(10, 50) + "%"; b.style.animationDelay = i * .25 + "s"; b.style.setProperty("--c", pick(["#e31837", "#ffb81c", "#fff", "#4da3ff"])); l.appendChild(b); }
   document.body.appendChild(l); setTimeout(() => l.remove(), 3800);
 }
+
+/* ---------- Liga-TV: Simulationsmodus zum Nebenbei-Laufenlassen ---------- */
+const TV = {on:false, paused:false, q:[], t:0, phase:"", wake:null, cd:0, cdT:0};
+const TV_SPEEDS = [[1, "1×"], [2, "2×"], [4, "4×"], [8, "8×"]];
+async function tvWake(on) {
+  try { if (on && "wakeLock" in navigator && !TV.wake) { TV.wake = await navigator.wakeLock.request("screen"); TV.wake.addEventListener("release", () => { TV.wake = null; }); } if (!on && TV.wake) { TV.wake.release(); TV.wake = null; } } catch (e) { TV.wake = null; }
+}
+function tvOpen() {
+  if ($("#simtv")) return;
+  TV.on = true; TV.paused = false; TV.q = [];
+  const el = document.createElement("div"); el.id = "simtv"; el.className = "game tv" + (S.cos.snow === 1 ? " snow" : "");
+  document.body.appendChild(el);
+  tvWake(true);
+  tvNextGame();
+}
+function tvClose() {
+  TV.on = false; clearTimeout(TV.t); clearInterval(TV.cdT); tvWake(false);
+  const el = $("#simtv"); if (el) el.remove();
+  if (G && !G.over && G.tv) { tvAuto(S.tv.style); toast(`📺 Spiel zu Ende simuliert: ${G.sc[0]}:${G.sc[1]}`); }
+  if (G && G.over) G = null;
+  save(); render(true);
+}
+function tvShell() {
+  const sea = S.sea, po = sea.po;
+  $("#simtv").innerHTML = `<div class="tvtop"><span class="live">● LIVE</span><b>📺 LIGA-TV</b><small>${po ? "🏆 " + ROUNDS[po.round] : `Saison ${sea.n} · Woche ${sea.wk + 1}/${sea.sched.length}`}</small><button class="gx" data-act="tvclose">✕</button></div>
+    <div class="sb"><div class="sbt">${badge(S.fav)}<b id="s0">0</b></div><div class="sbm"><b id="gq">Q1</b><small id="gposs"></small></div><div class="sbt r"><b id="s1">0</b>${badge(G.opp)}</div></div>
+    ${fieldHTML()}
+    <div class="wp"><b id="wp0"></b><div><i id="wpb"></i></div><b id="wp1"></b></div>
+    <div class="tvstats" id="tvstats"></div>
+    <div class="gfeed" id="gfeed"></div>
+    <div class="ticker"><div class="tk" id="tvtk"></div></div>
+    <div class="tvctl" id="tvctl"></div>
+    <div class="tvint" id="tvint" style="display:none"></div>`;
+  tvTickerBuild(); tvCtl(); tvUpdate();
+}
+function tvCtl() {
+  const c = $("#tvctl"); if (!c) return;
+  const canTake = G && !G.over && ["call", "def", "fourth"].includes(G.need) && !TV.q.length;
+  c.innerHTML = `<div class="tvrow"><button class="tvb${TV.paused ? " on" : ""}" data-act="tvpause">${TV.paused ? "▶" : "❚❚"}</button>
+      ${TV_SPEEDS.map(([v, n]) => `<button class="tvb${S.tv.speed === v ? " on" : ""}" data-act="tvspeed" data-a="${v}">${n}</button>`).join("")}
+      <button class="tvb" data-act="tvskip">⚡ Sofort</button></div>
+    <div class="tvrow">${Object.entries(STYLES).map(([k, x]) => `<button class="tvb st${S.tv.style === k ? " on" : ""}" data-act="tvstyle" data-a="${k}">${x.ico} ${x.n}</button>`).join("")}</div>
+    <div class="tvrow"><button class="tvb${S.tv.auto ? " on" : ""}" data-act="tvopt" data-a="auto">🔁 Auto</button><button class="tvb${S.tv.autoPk ? " on" : ""}" data-act="tvopt" data-a="autoPk">🎁 Packs</button><button class="tvb${S.tv.autoSea ? " on" : ""}" data-act="tvopt" data-a="autoSea">📅 Saisons</button>
+      <button class="tvb take" data-act="tvtake"${canTake ? "" : " disabled"}>🎮 Selbst</button></div>
+    <p class="tvhelp">🔁 nächstes Spiel startet allein · 🎁 Gratis-Packs öffnen · 📅 neue Saison starten · 🎮 selbst weiterspielen</p>`;
+}
+function tvTickerBuild() {
+  const tk = $("#tvtk"); if (!tk) return;
+  const wg = weekGames(), po = S.sea.po;
+  let items;
+  if (wg.length) items = wg.map((x, i) => `<span class="tki" id="tk${i}">${badge(x.a)}<b class="ta">0</b>:<b class="tb2">0</b>${badge(x.b)}</span>`);
+  else if (po && po.matches) items = po.matches.filter(m => !m.includes(S.fav)).map(([a, b]) => `<span class="tki">${badge(a)} vs ${badge(b)}</span>`);
+  else items = [];
+  const st = divStand(TEAM[S.fav].div).map((k, i) => `<span class="tki tst">${i + 1}. ${TEAM[k].s} ${recTxt(S.sea.rec[k])}</span>`);
+  const all = items.concat(['<span class="tki lbl">📊 ' + TEAM[S.fav].div + '</span>'], st);
+  tk.innerHTML = all.join("") + all.join("");   // doppelt für endloses Laufband
+  tk.style.animationDuration = Math.max(20, all.length * 3.2) + "s";
+}
+function tvTickerUpdate() {
+  const wg = weekGames(); if (!wg.length || !G) return;
+  const f = G.over ? 1 : Math.min(.99, G.dr / G.maxDr);
+  wg.forEach((x, i) => {
+    const a = liveScore(x.sa, x.ta, f), b = liveScore(x.sb, x.tb, f);
+    $$(`#tvtk .tki:nth-child(${i + 1}), #tvtk .tki:nth-child(${i + 1 + $("#tvtk").children.length / 2})`).forEach(el => {
+      const ea = $(".ta", el), eb = $(".tb2", el); if (!ea) return;
+      if (+ea.textContent !== a || +eb.textContent !== b) { ea.textContent = a; eb.textContent = b; el.classList.remove("hot"); void el.offsetWidth; el.classList.add("hot"); }
+      el.classList.toggle("fin", f >= 1);
+    });
+  });
+}
+function tvUpdate() {
+  if (!G || !$("#simtv")) return;
+  $("#s0").textContent = G.sc[0]; $("#s1").textContent = G.sc[1]; $("#gq").textContent = G.over ? "ENDE" : quarterTxt();
+  $("#gposs").textContent = G.over ? "Abpfiff" : G.poss === "me" ? `🏈 ${TEAM[S.fav].s}` : `🏈 ${TEAM[G.opp].s}`;
+  const x = ballX(G.poss, G.ball); $(".los").style.left = x + "%";
+  const fd = $(".fdl"); fd.style.left = ballX(G.poss, Math.min(100, G.ball + G.togo)) + "%"; fd.style.display = G.over ? "none" : "";
+  const p = winProb(); $("#wpb").style.width = p * 100 + "%"; $("#wp0").textContent = Math.round(p * 100) + " %"; $("#wp1").textContent = Math.round((1 - p) * 100) + " %";
+  const mv = Object.entries(G.yds).sort((a, b) => b[1] - a[1])[0];
+  $("#tvstats").innerHTML = `<span>📏 Yards <b>${G.myYds}</b>:<b>${G.aiYds}</b></span><span>🏈 TDs <b>${G.tds}</b></span><span>🔁 Spielzüge <b>${G.plays}</b></span>${mv ? `<span>⭐ ${esc(mv[0])} <b>${mv[1]}</b></span>` : ""}`;
+  tvTickerUpdate();
+}
+function tvNextGame() {
+  if (!TV.on) return;
+  if (!nextOpp()) {
+    if (S.tv.autoSea && S.sea.done) { newSeason(); toast(`📅 Saison ${S.sea.n} beginnt!`); }
+    else { tvSeasonEnd(); return; }
+  }
+  gameStart(nextOpp()); G.tv = true; TV.q = []; TV.phase = "play";
+  tvShell();
+  feed(`Anpfiff! ${TEAM[S.fav].n} gegen ${TEAM[G.opp].n}. ${G.first === "me" ? TEAM[S.fav].s : TEAM[G.opp].s} beginnt.`, "sys");
+  if (S.nova && S.nova.t === G.opp) feed("🤖 NOVA coacht den Gegner!", "sys");
+  snd("whistle");
+  TV.t = setTimeout(tvTick, 900);
+}
+const tvDelay = ms => ms / (S.tv.speed || 1);
+function tvTick() {
+  clearTimeout(TV.t);
+  if (!TV.on || !$("#simtv")) return;
+  if (TV.paused) { TV.t = setTimeout(tvTick, 300); return; }
+  if (!TV.q.length) {
+    if (G.over) { tvGameOver(); return; }
+    TV.q = simStep(S.tv.style);
+  }
+  const ev = TV.q.shift();
+  let wait = 950;
+  if (ev) wait = tvShow(ev);
+  tvUpdate(); tvCtl();
+  TV.t = setTimeout(tvTick, tvDelay(wait));
+}
+function tvShow(ev) {
+  if (ev.drive) {
+    if (G.over) return 300;
+    const b = $(".ball"); if (b) { b.style.transition = "none"; b.style.left = ballX(G.poss, G.ball) + "%"; }
+    feed(G.poss === "me" ? `— ${TEAM[S.fav].s} am Ball (${ydLine(G.ball)}) —` : `— ${TEAM[G.opp].s} am Ball —`, "sys");
+    return 800;
+  }
+  if (ev.sys) { feed(ev.txt, "sys"); return 500; }
+  const side = ev.side === "ai" ? "ai" : "me";
+  if (ev.to != null) moveBall(side, ev.to, tvDelay(600));
+  let txt = ev.txt, cls = "";
+  if (ev.play != null && ev.r) txt = `${PLAYS[ev.play].ico} ${txt}`;
+  const mine = side === "me";
+  if (ev.end === "td") cls = mine ? "good" : "bad";
+  else if (ev.kick) cls = ev.ok ? "good" : "bad";
+  else if (ev.r && ["int", "fum"].includes(ev.r.kind)) cls = mine ? "bad" : "good";
+  else if (ev.r && ev.r.big) cls = mine ? "good" : "bad";
+  feed(txt, cls);
+  if (ev.kick) { popTxt(ev.ok ? "FIELD GOAL!" : "Daneben", ev.ok ? "good big" : "bad"); snd(ev.ok ? "coin" : "bad"); return 1300; }
+  evFeedback(ev);
+  if (ev.end === "td") { if (mine) { tvBanner("TOUCHDOWN " + TEAM[S.fav].s.toUpperCase() + "!", "good"); vib([40, 50, 80]); } return 1900; }
+  if (ev.r && ev.r.big) return 1400;
+  return ev.end ? 1300 : 950;
+}
+function tvBanner(t, cls) {
+  const f = $("#simtv .gfield"); if (!f) return;
+  const b = document.createElement("div"); b.className = "tvban " + cls; b.textContent = t; f.appendChild(b); setTimeout(() => b.remove(), 1800);
+}
+function tvGameOver() {
+  const win = G.sc[0] > G.sc[1], tie = G.sc[0] === G.sc[1];
+  tvUpdate();
+  if (win) { snd("win"); confetti(50); } else snd("bad");
+  let got = [];
+  if (S.tv.autoPk) got = tvAutoPacks();
+  const best = got.slice().sort((a, b) => cardWorth(b.k) - cardWorth(a.k))[0];
+  const r = S.sea.rec[S.fav], po = S.sea.po, dv = divStand(TEAM[S.fav].div);
+  const nextO = nextOpp();
+  const it = $("#tvint");
+  it.style.display = "";
+  it.innerHTML = `<div class="gover ${win ? "w" : tie ? "t" : "l"}"><small class="tvwk">${G.po ? "🏆 " + ROUNDS[G.po.round] : `Woche ${S.sea.wk} von ${S.sea.sched.length}`}</small><h2>${win ? "SIEG!" : tie ? "Unentschieden" : "Niederlage"}</h2>
+    <div class="fsc">${badge(S.fav, "big")}<b>${G.sc[0]} : ${G.sc[1]}</b>${badge(G.opp, "big")}</div>
+    ${G.mvp && G.mvp.y > 0 ? `<p>⭐ ${esc(G.mvp.n)} (${G.mvp.y} Yards)</p>` : ""}<p>🪙 +${fmtN(G.tal)} Taler · Bilanz ${recTxt(r)}</p>
+    ${got.length ? `<p class="tvpk">🎁 ${got.packs} Gratis-Pack${got.packs > 1 ? "s" : ""} geöffnet${best ? ` · bester Zug: <b>${esc(PLAYERS[cpi(best.k)].n)}</b> (🪙 ${fmtK(cardWorth(best.k))})` : ""}</p>` : ""}
+    <table class="tbl mini">${dv.map((k, i) => `<tr class="${k === S.fav ? "me" : ""}"><td>${i + 1}</td><td>${badge(k)} ${TEAM[k].s}</td><td>${recTxt(S.sea.rec[k])}</td></tr>`).join("")}</table>
+    ${po && po.champ ? "<p class='big2'>🏆 SUPER-BOWL-SIEGER! 🏆</p>" : ""}
+    ${nextO || S.tv.autoSea ? `${S.tv.auto ? `<p class="tvcd">Nächstes Spiel${nextO ? ` gegen ${TEAM[nextO].s}` : ": neue Saison"} in <b id="tvcd">8</b> s</p>` : ""}<button class="big" data-act="tvnext">▶ ${nextO ? "Nächstes Spiel" : "Neue Saison"}</button>` : `<button class="big" data-act="tvseason">Saison-Abschluss ansehen</button>`}
+    <button class="ghost" data-act="tvclose">Liga-TV beenden</button></div>`;
+  G = null; save();
+  clearInterval(TV.cdT);
+  if (S.tv.auto && (nextO || S.tv.autoSea)) {
+    TV.cd = Math.max(2, Math.round(8 / Math.sqrt(S.tv.speed)));
+    $("#tvcd").textContent = TV.cd;
+    TV.cdT = setInterval(() => { if (TV.paused) return; TV.cd--; const c = $("#tvcd"); if (c) c.textContent = TV.cd; if (TV.cd <= 0) { clearInterval(TV.cdT); tvNextGame(); } }, 1000);
+  }
+}
+function tvSeasonEnd() {
+  const sea = S.sea, po = sea.po, r = sea.rec[S.fav];
+  const el = $("#simtv"); if (!el) return;
+  el.innerHTML = `<div class="tvtop"><span class="live">● LIVE</span><b>📺 LIGA-TV</b><small>Saison ${sea.n} beendet</small><button class="gx" data-act="tvclose">✕</button></div>
+    <div class="tvint"><div class="gover ${po && po.champ ? "w" : "t"}"><h2>${po && po.champ ? "🏆 CHAMPION!" : "Saison vorbei"}</h2><p>Bilanz ${recTxt(r)}${sea.bonus ? ` · Saisonbonus 🪙 ${fmtN(sea.bonus)}` : ""}</p>
+    ${po && po.log.length ? `<div class="polog">${po.log.map(l => `<p>${esc(l)}</p>`).join("")}</div>` : ""}
+    <button class="big" data-act="tvnewsea">▶ Saison ${sea.n + 1} starten</button><button class="ghost" data-act="tvclose">Liga-TV beenden</button></div></div>`;
+}
+function tvTake() {
+  if (!G || G.over || !["call", "def", "fourth"].includes(G.need) || TV.q.length) return;
+  TV.on = false; clearTimeout(TV.t); tvWake(false);
+  const el = $("#simtv"); if (el) el.remove();
+  G.tv = false; anim = false;
+  gameUI(true);
+}
+function tvAwayReport(o) {
+  if (!o) return;
+  const w = o.games.filter(g => g.a > g.b).length, l = o.games.filter(g => g.a < g.b).length;
+  const best = o.cards.slice().sort((a, b) => cardWorth(b.k) - cardWorth(a.k))[0];
+  modal(`<h2>📺 Während du weg warst</h2><p class="hintp">${o.mins >= 120 ? Math.round(o.mins / 60) + " Stunden" : o.mins + " Minuten"} Liga-TV im Autopilot</p>
+    ${o.games.length ? `<div class="away"><p><b>${o.games.length}</b> Spiele · <b class="okc">${w} Siege</b> · ${l} Niederlagen</p><p>🪙 +${fmtN(o.tal)} Taler</p></div>
+    <div class="res">${o.games.map(g => `<p class="${g.a > g.b ? "w" : g.a < g.b ? "l" : ""}"><b>${g.a > g.b ? "S" : g.a < g.b ? "N" : "U"}</b> ${badge(g.opp)} ${TEAM[g.opp].s}${g.po ? ` · ${g.po}` : ""} <em>${g.a}:${g.b}</em></p>`).join("")}</div>` : ""}
+    ${o.seasons ? `<p>📅 ${o.seasons} neue Saison gestartet</p>` : ""}
+    ${o.cards.length ? `<h4>🎁 Gratis-Packs geöffnet</h4>${best ? `<div class="cgrid c1">${cardHTML(best.k)}</div>` : ""}` : ""}
+    <button class="big" data-act="tv">📺 Liga-TV weiterschauen</button>`);
+  if (w > l) confetti(40);
+}
+function tvCheckAway() { const o = tvCatchUp(); if (o) { save(); render(true); tvAwayReport(o); } }
 
 /* ---------- Minispiele ---------- */
 function fgKick(dist, k, done, title) {
@@ -671,6 +870,17 @@ const ACT = Object.assign({
   doreset() { resetGame(); closeModal(); boot(); },
   pickteam(t) { chooseTeam(t); save(); boot(); confetti(); snd("win"); },
   close() { closeModal(); },
+  tv() { closeModal(true); if (S.sea.done) newSeason(); if (!nextOpp()) return; tvOpen(); },
+  tvclose() { tvClose(); },
+  tvpause() { TV.paused = !TV.paused; tvCtl(); },
+  tvspeed(v) { S.tv.speed = +v; tvCtl(); },
+  tvstyle(k) { S.tv.style = k; tvCtl(); toast(`${STYLES[k].ico} Spielstil: ${STYLES[k].n}`); },
+  tvopt(k) { S.tv[k] = S.tv[k] ? 0 : 1; tvCtl(); if (k === "auto" && !S.tv.auto) clearInterval(TV.cdT); },
+  tvskip() { if (!G || G.over) return; clearTimeout(TV.t); TV.q = []; tvAuto(S.tv.style); tvUpdate(); TV.t = setTimeout(tvTick, 300); },
+  tvnext() { clearInterval(TV.cdT); tvNextGame(); },
+  tvseason() { tvSeasonEnd(); },
+  tvnewsea() { newSeason(); tvNextGame(); },
+  tvtake() { tvTake(); },
   gclose() { const g = $("#game"); if (g) g.remove(); closeModal(true); G = null; anim = false; save(); render(true); },
   gauto2() { closeModal(true); if (G && !G.over) { G.auto = true; autoPlay(); } const g = $("#game"); if (g) g.remove(); anim = false; gameOver(); }
 }, GA);
@@ -699,12 +909,22 @@ function loop() {
   if (!S.fav) return;
   freeUpdate(); novaTick();
   while (FX.length) { const f = FX.shift(); if (f.t === "ach") toast(`🏅 Erfolg: ${esc(f.a.n)} – Belohnung im Menü`, "acht", 3500); }
-  if (!$("#modal") && !$("#game")) render(false); else renderTop();
+  if (!$("#modal") && !$("#game") && !$("#simtv")) render(false); else renderTop();
   if (now() - S.t > 5000) save();
 }
 document.addEventListener("DOMContentLoaded", () => {
   load(); boot(); setInterval(loop, 1000);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
-  window.addEventListener("pagehide", save);
+  if (S.fav) tvCheckAway();
+  // Liga-TV im Autopilot läuft weiter, während die App im Hintergrund ist
+  const away = () => { if (TV.on && S.tv.auto && S.fav) { S.tv.away = now(); } save(); };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { away(); return; }
+    if (S.fav && S.tv.away) {
+      const o = tvCatchUp();
+      if (o) { if ($("#simtv")) { TV.on = false; clearTimeout(TV.t); clearInterval(TV.cdT); $("#simtv").remove(); } G = null; save(); render(true); tvAwayReport(o); }
+      else if (TV.on) tvWake(true);
+    }
+  });
+  window.addEventListener("pagehide", away);
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 });
