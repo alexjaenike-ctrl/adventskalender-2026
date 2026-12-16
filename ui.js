@@ -45,22 +45,26 @@ function cardHTML(k, o = {}) {
   const pi = cpi(k), ed = ced(k), p = PLAYERS[pi], T = TEAM[p.t], c = S.cards[k], fav = p.t === S.fav;
   const ovr = c ? cardOvr(k) : p.ovr + ED[ed].plus, lv = c ? c.lvl : 1;
   const val = c ? cardWorth(k) : cardValue(p.ovr + ED[ed].plus), vt = vtier(val);
+  const E = ED[ed], sn = serial(k);
   return `<div class="card e-${ed} v${vt}${o.cls ? " " + o.cls : ""}${fav ? " fav" : ""}" style="--c1:${T.c1};--c2:${T.c2}">${vt >= 3 ? '<div class="vglow"></div>' : ""}
     <div class="cshine"></div>
     <div class="ctop"><b class="covr">${ovr}</b><span class="cpos">${p.sl}</span></div>
-    <div class="cface"><i>${initials(p.n)}</i><em>${POSI[p.sl]}</em></div>
+    <div class="cface${E.patch ? " hp" : ""}"><i>${initials(p.n)}</i>${E.patch ? `<div class="cpatch"><span></span></div>` : `<em>${POSI[p.sl]}</em>`}${E.auto ? `<div class="cauto">${esc(autoName(p.n))}</div>` : ""}${E.run ? `<b class="cser${E.run === 1 ? " one" : ""}">${sn}/${E.run}</b>` : ""}</div>
     <div class="cname">${esc(p.n)}</div>
     <div class="cteam">${T.s}${fav ? " ❤️" : ""}</div>
-    <div class="ced">${ED[ed].n}</div>
+    <div class="ced">${ed === "i" ? "Einzelstück" : E.n}</div>
     <div class="clv">${"●".repeat(lv)}${"○".repeat(5 - lv)}</div>
     <div class="cval">🪙 ${fmtK(val)}</div>
     ${o.isNew ? '<i class="cnew">NEU</i>' : ""}${o.dup ? '<i class="cdup">+1</i>' : ""}</div>`;
 }
 const stars = t => "★".repeat(t);
 const fmtK = v => v >= 1e6 ? (Math.round(v / 1e5) / 10).toLocaleString("de-DE") + " Mio" : v >= 1e4 ? Math.round(v / 1000) + "K" : fmtN(v);
-const pctTxt = x => x > 1 ? (Math.round(x * 10) / 10).toLocaleString("de-DE") + "×" : Math.round(x * 100) + " %";
+const pctTxt = x => x > 1 ? (Math.round(x * 10) / 10).toLocaleString("de-DE") + "×" : x >= .095 || x === 0 ? Math.round(x * 100) + " %" : x >= .01 ? (Math.round(x * 1000) / 10).toLocaleString("de-DE") + " %" : x >= .001 ? (Math.round(x * 10000) / 100).toLocaleString("de-DE") + " %" : "< 0,1 %";
+// Seriennummer einer Karte (x/Auflage)
+const serial = k => { const E = ED[ced(k)], c = S.cards[k]; return E.run ? (c && c.sn || hashN(k) % E.run + 1) : 0; };
+const autoName = n => { const w = n.replace(/ (Jr\.|Sr\.|II|III|IV)$/, "").split(" "); return w.length > 1 ? w[0][0] + ". " + w.slice(1).join(" ") : n; };
 const PSTAT = {};
-function pstat(t) { const key = t + (t === "team" ? S.fav : ""); return PSTAT[key] || (PSTAT[key] = packStats(t, t === "icon" ? 60 : 250)); }
+function pstat(t) { const key = t + (t === "team" ? S.fav : ""); return PSTAT[key] || (PSTAT[key] = packStats(t, t === "icon" || t === "mythos" ? 300 : 1500)); }
 function pkArt(t, inner = "", cls = "") {
   const P = PACKS[t], c1 = P.favc ? TEAM[S.fav].c1 : P.c1, c2 = P.favc ? TEAM[S.fav].c2 : P.c2;
   return `<div class="pkart t${packTier(t)} ${cls}" style="--c1:${c1};--c2:${c2}"><span>${P.ico}</span>${inner}</div>`;
@@ -136,8 +140,8 @@ const VIEWS = {
       h += `<h4 class="grp g${g}">${["🪙 Einsteiger", "💰 Ab 10.000", "💎 Ab 50.000", "👑 Ab 100.000", "🐉 Ab 1 Million"][g]}</h4>`;
       ks.forEach(t => {
         const P = PACKS[t], st = pstat(t), gmax = P.g.length ? Math.max(...P.g) : 0;
-        h += `<div class="row shop t${g}" data-act="pinfo" data-a="${t}">${pkArt(t, "", "sm")}<div class="pd"><b>${P.n}</b><small>${t === "team" ? `5 Spieler der ${TEAM[S.fav].s}, alle ${P.lo}+` : P.d}</small>
-          <div class="pchips"><span class="ovch">Ø ${Math.round(st.avg)}</span>${gmax ? `<span>${P.g.length > 1 ? P.g.length + "× " : ""}garantiert ${gmax}+</span>` : ""}${st.pic >= .05 ? `<span class="ich">Ikone ${pctTxt(st.pic)}</span>` : ""}</div></div>
+        h += `<div class="row shop t${g}" data-act="pinfo" data-a="${t}">${pkArt(t, "", "sm")}<div class="pd"><b>${P.n}</b><small>${t === "team" ? `5 Spieler der ${TEAM[S.fav].s}, 1× Numbered` : P.d}</small>
+          <div class="pchips"><span class="ovch">Ø ${Math.round(st.avg)}</span>${gmax ? `<span>${P.g.length > 1 ? P.g.length + "× " : ""}garantiert ${gmax}+</span>` : ""}${st.pic >= .02 ? `<span class="ich">1/1 ${pctTxt(st.pic)}</span>` : st.paut >= .005 ? `<span class="ich">✍️ Auto+ ${pctTxt(st.paut)}</span>` : ""}</div></div>
           <button class="buy" data-act="buy" data-a="${t}"${S.taler < P.cost ? " disabled" : ""}>🪙 ${fmtN(P.cost)}</button></div>`;
       });
     });
@@ -167,7 +171,7 @@ const VIEWS = {
   },
   album() {
     const fav = S.fav;
-    let h = `<p class="hintp">Sammle alle 11 Spieler eines Teams. Belohnung: 15.000 Taler. Bei deinem Lieblingsteam zählen nur Sonder-Editionen (Glanz, Elite, Weihnachten, Ikone) – dafür gibt es 60.000. Gesammelt: <b>${albumCount()} / ${PLAYERS.length}</b> · NOVA: <b>${novaCount()}</b> Karten</p>`;
+    let h = `<p class="hintp">Sammle alle 11 Spieler eines Teams. Belohnung: 15.000 Taler. Bei deinem Lieblingsteam zählen nur Sonder-Editionen (Glanz, Numbered, Auto, Patch, 1/1 …) – dafür gibt es 60.000. Gesammelt: <b>${albumCount()} / ${PLAYERS.length}</b> · NOVA: <b>${novaCount()}</b> Karten</p>`;
     const order = [fav].concat(TEAMS.map(t => t.k).filter(k => k !== fav));
     h += `<div class="albums">${order.map(t => { const T = TEAM[t], o = teamOwned(t), done = o >= 11, cl = S.ach["set_" + t];
       return `<button class="alb${t === fav ? " favalb" : ""}${done ? " done" : ""}" data-act="albteam" data-a="${t}" style="--c1:${T.c1};--c2:${T.c2}"><b>${T.k}</b><small>${esc(T.s)}</small><div class="meter sm"><i style="width:${o / 11 * 100}%"></i><span>${o}/11</span></div>${done && !cl ? '<em>Belohnung!</em>' : cl ? "✅" : ""}</button>`; }).join("")}</div>`;
@@ -260,11 +264,11 @@ function packInfo(t) {
   const eds = Object.entries(P.ew), es = eds.reduce((a, [, w]) => a + w, 0);
   modal(`<div class="pinfoh">${pkArt(t)}<div><h2>${P.n}</h2><p class="hintp">${t === "team" ? `${P.cnt} Spieler der ${TEAM[S.fav].s}` : P.d}</p>${P.cost ? `<b class="price">🪙 ${fmtN(P.cost)}</b>` : "<b class='price'>Nur als Geschenk</b>"}</div></div>
     <div class="pstats"><p>Ø Rating<b>${Math.round(st.avg)}</b></p><p>Mindest-Rating<b>${P.lo}+</b></p><p>Bestes möglich<b>${st.top}</b></p>
-      <p>85+ je Pack<b>${pctTxt(st.p85)}</b></p><p>90+ je Pack<b>${pctTxt(st.p90)}</b></p><p>Ikone je Pack<b>${pctTxt(st.pic)}</b></p></div>
+      <p>Numbered oder besser<b>${pctTxt(st.pnum)}</b></p><p>Auto oder Patch<b>${pctTxt(st.paut)}</b></p><p>1/1 je Pack<b>${pctTxt(st.pic)}</b></p></div>
     <h4>Chance auf eine Karte im Wert von …</h4><div class="vtrow">${[1, 2, 3, 4].map(i => `<span class="v${i}">${["", "10.000+", "50.000+", "100.000+", "1 Million+"][i]}<b>${pctTxt(st.vt[i])}</b></span>`).join("")}</div>
-    <h4>Inhalt</h4><ul class="plist">${Array.from({length:P.cnt}, (_, i) => `<li>Karte ${i + 1}: ${i >= g0 ? `<b>garantiert ${P.g[i - g0]}+</b>` : `${P.lo}+`}</li>`).join("")}</ul>
+    <h4>Inhalt</h4><ul class="plist">${Array.from({length:P.cnt}, (_, i) => `<li>Karte ${i + 1}: ${i >= g0 ? `<b>garantiert ${P.g[i - g0]}+</b>` : `${P.lo}+`}${P.ge && i >= P.cnt - P.ge.length ? ` · <b class="ed-${P.ge[i - P.cnt + P.ge.length]}">mindestens ${ED[P.ge[i - P.cnt + P.ge.length]].n}</b>` : ""}</li>`).join("")}</ul>
     <h4>Editionen je Karte</h4><div class="edrow">${eds.map(([e, w]) => `<span class="ed-${e}">${ED[e].n} <b>${(Math.round(w / es * 1000) / 10).toLocaleString("de-DE")} %</b></span>`).join("")}</div>
-    <p class="hintp">Je höher das Rating, desto seltener. Werte aus 250 simulierten Packs.</p>
+    <p class="hintp">Je höher das Rating, desto seltener. Basis-Karten sind schwach, die Stars kommen als Numbered (/99), Auto (/49), Patch (/25), Auto-Patch (/10) und als Einzelstück 1/1. Werte aus simulierten Packs.</p>
     ${P.cost ? `<button class="big" data-act="buy" data-a="${t}"${S.taler < P.cost ? " disabled" : ""}>${S.taler < P.cost ? `Noch ${fmtN(P.cost - S.taler)} Taler sparen` : `Kaufen und öffnen · 🪙 ${fmtN(P.cost)}`}</button>` : ""}`);
 }
 function buyAsk(t) {
@@ -305,7 +309,7 @@ function packOpen(type) {
     const c = show[idx], ed = ced(c.k), v = cardWorth(c.k), ct = vtier(v);
     stack.innerHTML = `<div class="pcard e-${ed} ct${ct}">${ct >= 3 ? '<div class="crays"></div>' : ""}${cardHTML(c.k, {cls:"cbig", isNew:!c.dup, dup:c.dup})}<div class="pval v${ct}">🪙 <span class="pv">0</span></div>${ct ? `<div class="pban b${ct}">${TIER_TXT[ct]}</div>` : ""}</div>`;
     countUp($(".pval .pv", stack), v, 600 + ct * 350);
-    info.innerHTML = `<p>${rich.length ? `Teure Karte ${idx + 1} von ${rich.length}` : "Keine Karte über 10.000 – dein bester Zug:"} · ${c.dup ? "doppelt, zählt fürs Aufwerten" : "neu!"}</p><small>${idx + 1 < show.length ? "Tippen für die nächste" : "Tippen für die Übersicht"}${cheap.length && rich.length ? ` · ${cheap.length} günstige Spieler in der Übersicht` : ""}</small>`;
+    info.innerHTML = `<p>${rich.length ? `Teure Karte ${idx + 1} von ${rich.length}` : "Keine Karte über 10.000 – das ist dein bester Zug"} · ${c.dup ? "doppelt, zählt fürs Aufwerten" : "neu!"}</p><small>${idx + 1 < show.length ? "Tippen für die nächste" : "Tippen für die Übersicht"}${cheap.length && rich.length ? ` · ${cheap.length} günstige Spieler in der Übersicht` : ""}</small>`;
     if (ct >= 4) { snd("icon"); later(() => snd("win"), 500); vib([60, 40, 60, 40, 200, 60, 300]); shake(box, "shake2"); fireworks(); confetti(120); later(() => confetti(80), 900); }
     else if (ct === 3) { snd("icon"); vib([40, 60, 40, 60, 120]); shake(box); confetti(70); }
     else if (ct === 2) { snd("rare"); vib([30, 40, 80]); confetti(30); }
@@ -801,8 +805,8 @@ function scoutGame(n) {
 }
 function wishGame(n) {
   const m = modal(`<h2>📝 Wunschzettel</h2><p>Such dir <b>ein</b> Geschenk aus:</p><div class="wishes">
-    <button data-w="0"><span>💎</span><b>Prime-Pack + Gold-Pack</b><small>10 Spieler, alle 80+</small></button>
-    <button data-w="1"><span>⭐</span><b>Elite-Star deines Teams</b><small>Ein Spieler der ${TEAM[S.fav].s} in Elite-Edition</small></button>
+    <button data-w="0"><span>💎</span><b>Prime-Pack + Gold-Pack</b><small>10 Spieler, 3× Numbered garantiert</small></button>
+    <button data-w="1"><span>⭐</span><b>Autogramm deines Teams</b><small>Ein Spieler der ${TEAM[S.fav].s} als Auto-Karte</small></button>
     <button data-w="2"><span>🪙</span><b>80.000 Taler</b><small>Für den Pack-Shop</small></button></div>`, "nox gamem");
   $$(".wishes button", m).forEach(b => b.onclick = () => finishDoorGame(n, +b.dataset.w));
 }
@@ -812,7 +816,7 @@ function showReward(n, r) {
   modal(`<div class="dopen"><div class="dico">${D.ico}</div><h2>${n}. Dezember: ${esc(D.n)}</h2><div class="rlines">${r.lines.map(l => `<p>${esc(l)}</p>`).join("")}</div>
     ${r.cards.length ? `<div class="cgrid c1">${r.cards.map(c => cardHTML(c.k, {cls:"cbig", isNew:!c.dup})).join("")}</div>` : ""}
     ${r.packs.length ? `<button class="big" data-act="open" data-a="${r.packs[0]}">Pack jetzt öffnen</button>` : ""}</div>`);
-  if (r.cards.some(c => ced(c.k) === "i")) snd("icon"); else snd("rare");
+  if (r.cards.some(c => ED[ced(c.k)].o >= 4)) snd("icon"); else snd("rare");
   confetti();
 }
 function doorClick(n) {
@@ -841,7 +845,7 @@ const ACT = Object.assign({
   offer(i) { const o = offers()[+i]; const r = buyOffer(+i); if (r) { snd("rare"); confetti(30); toast(`✍️ ${esc(PLAYERS[r.pi].n)} verpflichtet!`); } render(true); },
   sell(k) {
     const p = PLAYERS[cpi(k)], c = S.cards[k], v = sellPrice(k) * (1 + c.n);
-    if (cardBase(k) >= 85 || ced(k) !== "b") { modal(`<h2>Verkaufen?</h2><div class="cgrid c1">${cardHTML(k)}</div><p class="center">${esc(p.n)} für <b>🪙 ${fmtN(v)}</b> abgeben?${c.n ? ` (inklusive ${c.n} Doppelte)` : ""}</p><button class="big danger" data-act="sellok" data-a="${k}">Ja, verkaufen</button>`); return; }
+    if (cardBase(k) >= 80 || ced(k) !== "b") { modal(`<h2>Verkaufen?</h2><div class="cgrid c1">${cardHTML(k)}</div><p class="center">${esc(p.n)} für <b>🪙 ${fmtN(v)}</b> abgeben?${c.n ? ` (inklusive ${c.n} Doppelte)` : ""}</p><button class="big danger" data-act="sellok" data-a="${k}">Ja, verkaufen</button>`); return; }
     ACT.sellok(k);
   },
   sellok(k) { const v = sellCard(k); closeModal(true); if (v) { snd("coin"); toast(`💰 +${fmtN(v)} Taler`); } render(true); },

@@ -22,7 +22,7 @@ const fx = (t, o = {}) => { o.t = t; FX.push(o); if (FX.length > 60) FX.shift();
 
 /* ---------- Spielstand ---------- */
 function fresh() {
-  return {v:1, fav:null, taler:20000, eco:2, cards:{}, lineup:{}, freeN:2, freeAt:now() + FREE_PACK_H * H, packs:{}, offers:null,
+  return {v:1, fav:null, taler:20000, eco:3, cards:{}, lineup:{}, freeN:2, freeAt:now() + FREE_PACK_H * H, packs:{}, offers:null,
     sea:null, ai:{m:{}, n:0, d:[1, 1, 1, 1]}, nova:null, doors:{}, doorGames:{}, cos:{}, buffs:{}, gift:{day:"", streak:0},
     album:{}, st:{games:0, wins:0, losses:0, ties:0, tds:0, packs:0, sb:0, po:0, seasons:0, bigPlays:0}, trophies:[], ach:{},
     snd:true, vib:true, tut:0, tv:{speed:2, style:"bal", auto:1, autoPk:1, autoSea:0, away:0}, created:now(), t:now()};
@@ -35,8 +35,22 @@ function load() {
   for (const k in PACKS) if (!S.packs[k]) S.packs[k] = 0;
   S.tv = Object.assign({speed:2, style:"bal", auto:1, autoPk:1, autoSea:0, away:0}, S.tv || {});
   if (!S.eco) { S.taler *= 10; S.eco = 2; S.offers = null; }   // Umstellung auf die neue Währung (×10)
+  if (S.eco < 3) migrateEditions();
   if (S.fav) { freeUpdate(); novaTick(); }
   return S;
+}
+// Neue Editionen: alte Elite-Karten werden Numbered, alte Ikonen werden Autogramme (Rating bleibt fast gleich)
+function migrateEditions() {
+  const MAP = {e:"n", i:"a"}, mv = k => { const e = ced(k); return MAP[e] ? cpi(k) + "|" + MAP[e] : k; };
+  const cards = {};
+  for (const k in S.cards) {
+    const nk = mv(k), c = S.cards[k];
+    if (cards[nk]) { cards[nk].n += c.n + 1; cards[nk].lvl = Math.max(cards[nk].lvl, c.lvl); } else cards[nk] = c;
+  }
+  S.cards = cards;
+  for (const s in S.lineup) if (S.lineup[s]) S.lineup[s] = mv(S.lineup[s]);
+  if (S.nova && S.nova.c) { const c = {}; for (const k in S.nova.c) { const nk = mv(k); c[nk] = (c[nk] || 0) + S.nova.c[k]; } S.nova.c = c; }
+  S.offers = null; S.eco = 3;
 }
 function save() { S.t = now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* voll */ } }
 function resetGame() { localStorage.removeItem(SAVE_KEY); S = fresh(); }
@@ -57,6 +71,7 @@ function addCard(pi, ed) {
   S.album[pi] = 1;
   if (c) { c.n++; return {k, pi, ed, dup:true}; }
   S.cards[k] = {n:0, lvl:1, ts:now()};
+  if (ED[ed].run) S.cards[k].sn = ri(1, ED[ed].run);
   return {k, pi, ed, dup:false};
 }
 const slotOf = k => SLOTS.find(s => s.k === k);
@@ -73,7 +88,7 @@ function bestLineup() {
     if (c) { S.lineup[s.k] = c; used.add(cpi(c)); }
   });
 }
-const FILL = 60;   // leerer Platz
+const FILL = 48;   // leerer Platz
 function slotOvr(sk) { const k = S.lineup[sk]; return k && S.cards[k] ? cardOvr(k) : FILL; }
 function myUnits() {
   const u = {}; SLOTS.forEach(s => { u[s.k] = slotOvr(s.k); });
@@ -98,7 +113,7 @@ function upgrade(k) {
 function teamBase(t) {
   const T = TEAM[t], u = {}, nm = {};
   const avgT = T.pl.reduce((a, p) => a + p.t, 0) / T.pl.length;
-  const fb = 66 + (avgT - 3) * 3;
+  const fb = 56 + (avgT - 3) * 4;
   const byPos = {};
   T.pl.forEach(p => { const sl = SLOT_POS[p.p]; (byPos[sl] = byPos[sl] || []).push(PLAYERS.find(x => x.t === t && x.n === p.n)); });
   for (const k in byPos) byPos[k].sort((a, b) => b.ovr - a.ovr);
@@ -132,11 +147,14 @@ function freeUpdate() {
 }
 // Karte ziehen: Edition auswürfeln, dann einen Spieler, dessen Rating (mit Edition) mindestens lo ist.
 // Höhere Ratings werden mit dec^(Rating − lo) seltener.
-function drawCard(P, fav, minO) {
+// minE = garantierte Mindest-Edition (Rang aus ED.o), z. B. „mindestens Auto“
+function drawCard(P, fav, minO, minE) {
   const lo = Math.max(P.lo, minO || 0), hi = P.hi || 999, pos = P.pos ? POS_SETS[P.pos] : null;
   const favOnly = R() < P.fav;
+  let ew = P.ew;
+  if (minE) { ew = {}; for (const e in P.ew) if (ED[e].o >= minE) ew[e] = P.ew[e]; if (!Object.keys(ew).length) ew = {i:1}; }
   for (let a = 0; a < 30; a++) {
-    const ed = wpick(P.ew), plus = ED[ed].plus, onlyFav = favOnly && a < 20;
+    const ed = wpick(ew), plus = ED[ed].plus, onlyFav = favOnly && a < 20;
     const cand = []; let sw = 0;
     for (let i = 0; i < PLAYERS.length; i++) {
       const p = PLAYERS[i], o = p.ovr + plus;
@@ -152,17 +170,20 @@ function drawCard(P, fav, minO) {
   return {pi:best, ed:"i"};
 }
 function rollPack(type, fav) {
-  const P = PACKS[type], out = [], g0 = P.cnt - P.g.length;
-  for (let i = 0; i < P.cnt; i++) out.push(drawCard(P, fav, i >= g0 ? P.g[i - g0] : 0));
+  const P = PACKS[type], out = [], g0 = P.cnt - P.g.length, ge = P.ge || [], e0 = P.cnt - ge.length;
+  for (let i = 0; i < P.cnt; i++) out.push(drawCard(P, fav, i >= g0 ? P.g[i - g0] : 0, i >= e0 ? ED[ge[i - e0]].o : 0));
   return out;
 }
 const rawOvr = c => PLAYERS[c.pi].ovr + ED[c.ed].plus;
 // Pack-Statistik per Simulation (für die Pack-Info)
 function packStats(type, n = 300) {
-  let sum = 0, cnt = 0, top = 0, c85 = 0, c90 = 0, ic = 0, val = 0;
+  let sum = 0, cnt = 0, top = 0, c85 = 0, c90 = 0, ic = 0, val = 0, num = 0, aut = 0;
   const vt = [0, 0, 0, 0, 0];   // Anteil Packs, deren beste Karte mindestens diese Wert-Grenze erreicht
-  for (let k = 0; k < n; k++) { let mx = 0; rollPack(type, S.fav).forEach(c => { const o = rawOvr(c); sum += o; cnt++; top = Math.max(top, o); if (o >= 85) c85++; if (o >= 90) c90++; if (c.ed === "i") ic++; const v = cardValue(o); val += v; mx = Math.max(mx, v); }); for (let i = 1; i <= vtier(mx); i++) vt[i]++; }
-  return {avg:sum / cnt, top, p85:c85 / n, p90:c90 / n, pic:ic / n, val:val / n, vt:vt.map(x => x / n)};
+  for (let k = 0; k < n; k++) { let mx = 0; rollPack(type, S.fav).forEach(c => { const o = rawOvr(c); sum += o; cnt++; top = Math.max(top, o); if (o >= 85) c85++; if (o >= 90) c90++; if (c.ed === "i") ic++; if (ED[c.ed].o >= 2) num++; if (ED[c.ed].o >= 3) aut++; const v = cardValue(o); val += v; mx = Math.max(mx, v); }); for (let i = 1; i <= vtier(mx); i++) vt[i]++; }
+  // Editionen exakt ausrechnen (Simulation wäre bei seltenen Karten zu ungenau)
+  const P = PACKS[type], ge = P.ge || [], edP = minO => { let x = {num:0, aut:0, ic:0}; for (let i = 0; i < P.cnt; i++) { const m = i >= P.cnt - ge.length ? ED[ge[i - P.cnt + ge.length]].o : 0; let sw = 0; for (const e in P.ew) if (ED[e].o >= m) sw += P.ew[e]; for (const e in P.ew) if (ED[e].o >= m) { const w = P.ew[e] / (sw || 1); if (ED[e].o >= 2) x.num += w; if (ED[e].o >= 3) x.aut += w; if (e === "i") x.ic += w; } } return x; };
+  const ex = edP();
+  return {avg:sum / cnt, top, p85:c85 / n, p90:c90 / n, pic:ex.ic, pnum:ex.num, paut:ex.aut, val:val / n, vt:vt.map(x => x / n)};
 }
 function packAvail(type) { return type === "std" ? (S.packs.std || 0) + S.freeN : S.packs[type] || 0; }
 const packTotal = () => Object.keys(PACKS).reduce((a, k) => a + packAvail(k), 0);
@@ -195,7 +216,7 @@ function sellCard(k) {
   delete S.cards[k]; S.taler += v; S.st.sold = (S.st.sold || 0) + 1; return v;
 }
 // alle Karten unter einem Rating, die nicht in der Aufstellung stehen und keine Sonder-Edition sind
-const junkCards = (max = 76) => Object.keys(S.cards).filter(k => !inLineup(k) && ced(k) === "b" && cardBase(k) < max);
+const junkCards = (max = 70) => Object.keys(S.cards).filter(k => !inLineup(k) && ced(k) === "b" && cardBase(k) < max);
 function sellJunk(max) { let v = 0; junkCards(max).forEach(k => { v += sellCard(k); }); return v; }
 // Tagesangebote: 4 Spieler zum Direktkauf. Preis = doppelter Wert, also je teurer, desto höher das Rating.
 function offers() {
@@ -205,7 +226,7 @@ function offers() {
       for (let a = 0; a < 40; a++) { const c = drawCard({lo, hi, dec:.95, ew, fav:favOnly ? 1 : 0, g:[]}, S.fav, lo); const o = rawOvr(c); if (o >= lo && o <= hi) return {pi:c.pi, ed:c.ed, o, price:Math.round(cardValue(o) * BUY_RATE / 100) * 100, sold:0}; }
       return null;
     };
-    S.offers = {day:d, list:[mk(74, 80, 0, {b:1}), mk(81, 86, 0, {b:3, g:1}), mk(87, 92, 0, {b:2, g:2, e:1}), mk(93, 98, 0, {b:1, g:1, e:1}), mk(80, 92, 1, {b:3, g:2, e:1})].filter(Boolean)};
+    S.offers = {day:d, list:[mk(66, 74, 0, {b:3, g:1}), mk(75, 81, 0, {b:2, g:2, n:1}), mk(82, 88, 0, {g:2, n:2, a:1}), mk(89, 95, 0, {n:2, a:2, e:1}), mk(76, 90, 1, {g:2, n:2, a:1})].filter(Boolean)};
   }
   return S.offers.list;
 }
@@ -462,7 +483,7 @@ const STYLES = {
   def:{n:"Sicher", ico:"🧱", w:[.3, .26, .26, .05, .13], go:1, fg:56}
 };
 const TV_AWAY_MIN = 10;   // im Hintergrund: ein Spiel alle 10 Minuten
-const kickChance = (k, d) => clamp(1.05 - (d - 20) * .018 + (k - 80) * .01, .05, .97);
+const kickChance = (k, d) => clamp(1.05 - (d - 20) * .018 + (k - 70) * .01, .05, .97);
 function coachCall(st) {
   const ST = STYLES[st] || STYLES.bal, p = predict(bucket(G.down, G.togo));
   const w = {}; ST.w.forEach((x, i) => { w[i] = x * (1.35 - p[i]); });   // schwer berechenbar bleiben
@@ -692,7 +713,7 @@ const ACH = [
   {k:"big10", n:"Big Plays", d:"10 Spielzüge über 20 Yards", ok:() => S.st.bigPlays >= 10, r:10000},
   {k:"p10", n:"Pack-Fieber", d:"10 Packs geöffnet", ok:() => S.st.packs >= 10, r:8000},
   {k:"p50", n:"Scout-Legende", d:"50 Packs geöffnet", ok:() => S.st.packs >= 50, r:40000},
-  {k:"ic", n:"Ikonisch", d:"Ziehe eine Ikonen-Karte", ok:() => Object.keys(S.cards).some(k => ced(k) === "i"), r:20000},
+  {k:"ic", n:"Einzelstück", d:"Ziehe eine 1/1-Karte", ok:() => Object.keys(S.cards).some(k => ced(k) === "i"), r:20000},
   {k:"al100", n:"Sammler", d:"100 verschiedene Spieler", ok:() => albumCount() >= 100, r:30000},
   {k:"fav", n:"Ganz dein Team", d:"Alle 11 Spieler deines Teams in Sonder-Edition", ok:() => S.fav && teamOwned(S.fav) >= 11, r:20000},
   {k:"po", n:"Playoff-Luft", d:"Erreiche die Playoffs", ok:() => S.st.po >= 1, r:20000},
@@ -750,7 +771,7 @@ function doorGame(n, score) {
   if (g === "scout") out.cards.push(addCard(score.pi, score.ed));
   if (g === "wish") {
     if (score === 0) { S.packs.prime++; S.packs.gold++; out.lines.push("💎 Ein Prime-Pack und 🏆 ein Gold-Pack"); out.packs.push("prime"); }
-    if (score === 1) { out.cards.push(addCard(starOfTeam(S.fav, 3), "e")); }
+    if (score === 1) { out.cards.push(addCard(starOfTeam(S.fav, 3), "a")); }
     if (score === 2) tal(80000);
   }
   checkAch();
