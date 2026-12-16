@@ -5,6 +5,7 @@ Dieses Repository enthält mehrere Handyspiele als Web-Apps (GitHub Pages, Branc
 - **Wurzelordner** (`index.html`, `engine.js`, `ui.js` …): „Dynasty 26“ (Football-Spiel, nicht anfassen, außer der Nutzer bittet darum)
 - **`revier-src/`**: Quellcode von **Revier** (TypeScript + Vite + Canvas)
 - **`revier/`**: fertig gebaute Version von Revier. Wird von `npm run build` erzeugt, **nie von Hand bearbeiten**
+- **`zauderzirkus/`**: „Zauderzirkus“, Entscheidungs-Spiel in einer einzigen Datei (`index.html`, kein Build). Link: https://alexjaenike-ctrl.github.io/adventskalender-2026/zauderzirkus/
 
 Der Nutzer kann nicht programmieren: Alles auf Deutsch und einfach erklären, technische Entscheidungen selbst treffen.
 
@@ -98,3 +99,14 @@ Entwickelt wird auf einem `claude/…`-Branch. Auf `main` kommt es erst, wenn de
 - Fuchs-Zeichnung und App-Symbol sind noch schlicht (Feinschliff in Etappe 4).
 - Ab Level 2 ist der angriffslustige Funke dabei, ab Level 4/5 alle fünf.
 - Sehr kleine Handys (iPhone SE): Startbildschirm muss ein Stück gescrollt werden.
+
+---
+
+# Zauderzirkus
+
+Spiel für Entscheidungen, die man nicht treffen kann. Alles steckt in `zauderzirkus/index.html` (HTML, CSS, JavaScript, Zeichnen auf Canvas), ohne Build-Schritt.
+
+- Frage + 2 bis 8 Möglichkeiten eintragen (Vorlagen: Was essen?, Heute Abend?, Ja oder Nein?, Wer spült ab?, Wochenende?).
+- 4 Attraktionen: **Glücksrad** (zögert manchmal und kippt zurück), **Schneckenrennen** (Nickerchen, Turbo, Ausrutscher), **Ballonwerfen** (Pfeile, manchmal daneben), **Arena** (Optionen kämpfen mit lustigen Angriffen, Lebensbalken). „Kann mich auch hier nicht entscheiden“ wählt eine zufällige Attraktion.
+- **Bauch-Check** nach dem Ergebnis: „Juhu, passt!“ oder „Menno …“ → dann wählt man, was man sich insgeheim gewünscht hat (Münzwurf-Trick).
+- Verlauf (12 letzte), Zähler, Ton an/aus, Vorspulen. Gespeichert im Gerät unter `zauderzirkus.v1`.
