@@ -156,6 +156,7 @@ Ein Computer-Spieler (`tests/autoplay.ts`) spielt die Level durch:
 | `tests/` | Logik, Fortschritt, Balance |
 
 Befehle wie bei Revier, aber im Ordner `wurzelwacht-src/`. Link nach dem Merge: https://alexjaenike-ctrl.github.io/adventskalender-2026/wurzelwacht/
+Vorschau als Claude-Artefakt (Dateien aus `wurzelwacht/`): https://claude.ai/artifact/5PriZh6b3dJWoAe9VqMg9W (slug `23958e78-e65f-49c9-98b1-0126bf0d0589`).
 
 ## Stand Wurzelwacht
 
