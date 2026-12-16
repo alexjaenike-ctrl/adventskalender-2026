@@ -22,7 +22,7 @@ const fx = (t, o = {}) => { o.t = t; FX.push(o); if (FX.length > 60) FX.shift();
 
 /* ---------- Spielstand ---------- */
 function fresh() {
-  return {v:1, fav:null, taler:800, cards:{}, lineup:{}, freeN:2, freeAt:now() + FREE_PACK_H * H, packs:{std:0, team:0, gold:0, xmas:0},
+  return {v:1, fav:null, taler:2000, cards:{}, lineup:{}, freeN:2, freeAt:now() + FREE_PACK_H * H, packs:{}, offers:null,
     sea:null, ai:{m:{}, n:0, d:[1, 1, 1, 1]}, nova:null, doors:{}, doorGames:{}, cos:{}, buffs:{}, gift:{day:"", streak:0},
     album:{}, st:{games:0, wins:0, losses:0, ties:0, tds:0, packs:0, sb:0, po:0, seasons:0, bigPlays:0}, trophies:[], ach:{},
     snd:true, vib:true, tut:0, created:now(), t:now()};
@@ -32,6 +32,7 @@ function load() {
   try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (e) { d = null; }
   S = d && d.v === 1 ? Object.assign(fresh(), d) : fresh();
   const f = fresh(); for (const k in f.st) if (S.st[k] == null) S.st[k] = f.st[k];
+  for (const k in PACKS) if (!S.packs[k]) S.packs[k] = 0;
   if (S.fav) { freeUpdate(); novaTick(); }
   return S;
 }
@@ -108,7 +109,7 @@ function teamBase(t) {
 }
 function teamUnits(t) {
   const b = teamBase(t), u = Object.assign({}, b.u), nm = Object.assign({}, b.nm);
-  const grow = S.sea ? (S.sea.n - 1) * 1.2 : 0;
+  const grow = S.sea ? (S.sea.n - 1) * 2 : 0;
   if (S.nova && S.nova.t === t) {
     for (const k in S.nova.c) {
       const pl = PLAYERS[cpi(k)], o = pl.ovr + ED[ced(k)].plus;
@@ -127,25 +128,41 @@ function freeUpdate() {
   const t = now();
   if (t >= S.freeAt) { const k = Math.floor((t - S.freeAt) / (FREE_PACK_H * H)) + 1; S.freeN = Math.min(2, S.freeN + k); S.freeAt += k * FREE_PACK_H * H; }
 }
-function drawCard(P, fav, force3) {
-  const tw = Object.assign({}, P.tw);
-  if (force3) { delete tw[1]; delete tw[2]; if (!Object.keys(tw).length) tw[3] = 1; }
-  let pool = PLAYERS.map((p, i) => i);
-  if (R() < P.fav) pool = pool.filter(i => PLAYERS[i].t === fav);
-  let ti = +wpick(tw), cand = pool.filter(i => PLAYERS[i].ti === ti);
-  while (!cand.length && ti > 1) { ti--; cand = pool.filter(i => PLAYERS[i].ti === ti); }
-  if (!cand.length) cand = pool;
-  return {pi:pick(cand), ed:wpick(P.ew)};
+// Karte ziehen: Edition auswürfeln, dann einen Spieler, dessen Rating (mit Edition) mindestens lo ist.
+// Höhere Ratings werden mit dec^(Rating − lo) seltener.
+function drawCard(P, fav, minO) {
+  const lo = Math.max(P.lo, minO || 0), hi = P.hi || 999, pos = P.pos ? POS_SETS[P.pos] : null;
+  const favOnly = R() < P.fav;
+  for (let a = 0; a < 30; a++) {
+    const ed = wpick(P.ew), plus = ED[ed].plus, onlyFav = favOnly && a < 20;
+    const cand = []; let sw = 0;
+    for (let i = 0; i < PLAYERS.length; i++) {
+      const p = PLAYERS[i], o = p.ovr + plus;
+      if (o < lo || o > hi || (onlyFav && p.t !== fav) || (pos && !pos.includes(p.sl))) continue;
+      const w = Math.pow(P.dec, o - lo); cand.push([i, w]); sw += w;
+    }
+    if (!cand.length) continue;
+    let x = R() * sw;
+    for (const [i, w] of cand) { x -= w; if (x <= 0) return {pi:i, ed}; }
+    return {pi:cand[cand.length - 1][0], ed};
+  }
+  const best = PLAYERS.map((p, i) => i).sort((x, y) => PLAYERS[y].ovr - PLAYERS[x].ovr)[ri(0, 20)];
+  return {pi:best, ed:"i"};
 }
 function rollPack(type, fav) {
-  const P = PACKS[type], out = [];
-  for (let i = 0; i < P.cnt; i++) {
-    const last = i === P.cnt - 1 && out.every(c => PLAYERS[c.pi].ti < 3 && c.ed === "b");
-    out.push(drawCard(P, fav, last));
-  }
+  const P = PACKS[type], out = [], g0 = P.cnt - P.g.length;
+  for (let i = 0; i < P.cnt; i++) out.push(drawCard(P, fav, i >= g0 ? P.g[i - g0] : 0));
   return out;
 }
-function packAvail(type) { return type === "std" ? S.packs.std + S.freeN : S.packs[type]; }
+const rawOvr = c => PLAYERS[c.pi].ovr + ED[c.ed].plus;
+// Pack-Statistik per Simulation (für die Pack-Info)
+function packStats(type, n = 300) {
+  let sum = 0, cnt = 0, top = 0, c85 = 0, c90 = 0, ic = 0, val = 0;
+  for (let k = 0; k < n; k++) rollPack(type, S.fav).forEach(c => { const o = rawOvr(c); sum += o; cnt++; top = Math.max(top, o); if (o >= 85) c85++; if (o >= 90) c90++; if (c.ed === "i") ic++; val += cardValue(o); });
+  return {avg:sum / cnt, top, p85:c85 / n, p90:c90 / n, pic:ic / n, val:val / n};
+}
+function packAvail(type) { return type === "std" ? (S.packs.std || 0) + S.freeN : S.packs[type] || 0; }
+const packTotal = () => Object.keys(PACKS).reduce((a, k) => a + packAvail(k), 0);
 function openPack(type) {
   freeUpdate();
   if (type === "std" && S.freeN > 0) { if (S.freeN === 2) S.freeAt = now() + FREE_PACK_H * H; S.freeN--; }
@@ -161,7 +178,36 @@ function openPack(type) {
 function buyPack(type) {
   const c = PACKS[type].cost;
   if (!c || S.taler < c) return false;
-  S.taler -= c; S.packs[type]++; return true;
+  S.taler -= c; S.packs[type] = (S.packs[type] || 0) + 1; S.st.spent = (S.st.spent || 0) + c; return true;
+}
+/* ---------- Spielerwert, Schnellverkauf, Scout-Angebote ---------- */
+const cardBase = k => cardOvr(k, false);
+const cardWorth = k => cardValue(cardBase(k));
+const sellPrice = k => Math.round(cardWorth(k) * SELL_RATE / 10) * 10;
+const inLineup = k => Object.values(S.lineup).includes(k);
+function sellCard(k) {
+  const c = S.cards[k]; if (!c || inLineup(k)) return 0;
+  const v = sellPrice(k) * (1 + c.n);   // Doppelte werden mitverkauft
+  delete S.cards[k]; S.taler += v; S.st.sold = (S.st.sold || 0) + 1; return v;
+}
+// alle Karten unter einem Rating, die nicht in der Aufstellung stehen und keine Sonder-Edition sind
+const junkCards = (max = 76) => Object.keys(S.cards).filter(k => !inLineup(k) && ced(k) === "b" && cardBase(k) < max);
+function sellJunk(max) { let v = 0; junkCards(max).forEach(k => { v += sellCard(k); }); return v; }
+// Tagesangebote: 4 Spieler zum Direktkauf. Preis = doppelter Wert, also je teurer, desto höher das Rating.
+function offers() {
+  const d = dayKey();
+  if (!S.offers || S.offers.day !== d) {
+    const mk = (lo, hi, favOnly, ew) => {
+      for (let a = 0; a < 40; a++) { const c = drawCard({lo, hi, dec:.95, ew, fav:favOnly ? 1 : 0, g:[]}, S.fav, lo); const o = rawOvr(c); if (o >= lo && o <= hi) return {pi:c.pi, ed:c.ed, o, price:Math.round(cardValue(o) * BUY_RATE / 50) * 50, sold:0}; }
+      return null;
+    };
+    S.offers = {day:d, list:[mk(74, 80, 0, {b:1}), mk(81, 86, 0, {b:3, g:1}), mk(87, 92, 0, {b:2, g:2, e:1}), mk(93, 98, 0, {b:1, g:1, e:1}), mk(80, 92, 1, {b:3, g:2, e:1})].filter(Boolean)};
+  }
+  return S.offers.list;
+}
+function buyOffer(i) {
+  const o = offers()[i]; if (!o || o.sold || S.taler < o.price) return null;
+  S.taler -= o.price; o.sold = 1; const r = addCard(o.pi, o.ed); checkAch(); return r;
 }
 
 /* ---------- Lernende KI ---------- */
@@ -388,9 +434,9 @@ function autoPlay() {
 function finish() {
   G.over = true; G.need = "over";
   const win = G.sc[0] > G.sc[1], tie = G.sc[0] === G.sc[1];
-  let tal = win ? 300 : tie ? 180 : 120;
-  tal += G.tds * 25;
-  if (G.po) tal = win ? [600, 900, 1400, 3000][G.po.round] : 300;
+  let tal = win ? 700 : tie ? 400 : 250;
+  tal += G.tds * 60;
+  if (G.po) tal = win ? [1500, 2500, 4000, 10000][G.po.round] : 800;
   if (G.auto) tal = Math.round(tal * .6);
   if (buff("double") && win) tal *= 2;
   S.taler += tal; G.tal = tal;
@@ -487,7 +533,7 @@ function playoffResult(g) {
   if (po.round === 3) {
     po.champ = true; S.sea.done = true; S.st.sb++;
     S.trophies.push({n:S.sea.n, y:new Date().getFullYear(), opp:g.opp, sc:g.sc.slice()});
-    S.packs.gold += 2; seasonEnd(); return;
+    S.packs.legend++; seasonEnd(); return;
   }
   const winners = po.matches.map(([x, y]) => { if (x === S.fav || y === S.fav) return S.fav; const s = simGame(x, y); return s[0] >= s[1] ? x : y; });
   const sd = seeds(po.conf);
@@ -498,7 +544,7 @@ function playoffResult(g) {
 function seasonEnd() {
   S.st.seasons++;
   const r = S.sea.rec[S.fav];
-  const bonus = r.w * 60;
+  const bonus = r.w * 150;
   S.taler += bonus; S.sea.bonus = bonus;
   checkAch();
 }
@@ -516,7 +562,7 @@ function novaTick() {
   while (now() >= S.nova.next && n < 6) {
     n++; S.nova.next += 3 * H; S.nova.packs++;
     const before = teamOvr(teamUnits(S.nova.t).u);
-    const cards = rollPack("std", S.nova.t);
+    const cards = rollPack(S.sea && S.sea.n >= 3 ? "gold" : S.sea && S.sea.n >= 2 ? "pro" : "std", S.nova.t);
     cards.forEach(c => { const k = ckey(c.pi, c.ed); S.nova.c[k] = (S.nova.c[k] || 0) + 1; });
     const best = cards.sort((a, b) => (PLAYERS[b.pi].ovr + ED[b.ed].plus) - (PLAYERS[a.pi].ovr + ED[a.ed].plus))[0];
     const after = teamOvr(teamUnits(S.nova.t).u), bp = PLAYERS[best.pi];
@@ -535,7 +581,7 @@ const albumCount = () => Object.keys(S.album).length;
 function claimTeam(t) {
   if ((S.ach["set_" + t]) || teamOwned(t) < 11) return 0;
   S.ach["set_" + t] = 2;
-  const v = t === S.fav ? 3000 : 800; S.taler += v; return v;
+  const v = t === S.fav ? 6000 : 1500; S.taler += v; return v;
 }
 
 /* ---------- Puffs, Geschenk, Erfolge ---------- */
@@ -545,7 +591,7 @@ function claimGift() {
   if (!giftReady()) return null;
   const y = new Date(); y.setDate(y.getDate() - 1);
   S.gift.streak = S.gift.day === dayKey(y) ? S.gift.streak + 1 : 1; S.gift.day = dayKey();
-  const v = 150 + Math.min(S.gift.streak, 7) * 50; S.taler += v;
+  const v = 300 + Math.min(S.gift.streak, 7) * 100; S.taler += v;
   return {v, streak:S.gift.streak};
 }
 const ACH = [
@@ -565,7 +611,7 @@ const ACH = [
   {k:"d24", n:"Frohe Weihnachten", d:"Alle 24 Türchen geöffnet", ok:() => Object.keys(S.doors).length >= 24, r:3000}
 ];
 function checkAch() { ACH.forEach(a => { if (!S.ach[a.k] && a.ok()) { S.ach[a.k] = 1; fx("ach", {a}); } }); }
-function claimAch(k) { const a = ACH.find(x => x.k === k); if (!a || S.ach[k] !== 1) return 0; S.ach[k] = 2; S.taler += a.r; return a.r; }
+function claimAch(k) { const a = ACH.find(x => x.k === k); if (!a || S.ach[k] !== 1) return 0; S.ach[k] = 2; S.taler += a.r * 2; return a.r * 2; }
 
 /* ---------- Adventskalender ---------- */
 const DEC = () => { const d = new Date(); return d.getMonth() === 11 ? d.getDate() : d.getMonth() === 0 && d.getDate() <= 6 ? 31 : 0; };
@@ -581,17 +627,17 @@ function openDoor(n) {
   const tal = v => { S.taler += v; out.lines.push(`🪙 ${fmtN(v)} Taler`); };
   const pk = (t, c = 1) => { S.packs[t] += c; out.lines.push(`${PACKS[t].ico} ${c}× ${PACKS[t].n} (unter Packs)`); out.packs.push(t); };
   switch (n) {
-    case 1: tal(600); pk("std"); break;
+    case 1: tal(1500); pk("pro"); break;
     case 4: pk("gold"); break;
-    case 5: { const ks = Object.values(S.lineup).filter(k => k && S.cards[k] && S.cards[k].lvl < 5); if (ks.length) { const k = pick(ks); S.cards[k].lvl++; out.lines.push(`🏋️ ${PLAYERS[cpi(k)].n} steigt auf Stufe ${S.cards[k].lvl}`); } else tal(500); break; }
+    case 5: { const ks = Object.values(S.lineup).filter(k => k && S.cards[k] && S.cards[k].lvl < 5); if (ks.length) { const k = pick(ks); S.cards[k].lvl++; out.lines.push(`🏋️ ${PLAYERS[cpi(k)].n} steigt auf Stufe ${S.cards[k].lvl}`); } else tal(1000); break; }
     case 6: pk("team"); break;
     case 10: S.buffs.double = now() + 24 * H; out.lines.push("💰 24 Std. doppelte Taler für Siege"); break;
     case 12: pk("xmas"); break;
     case 15: { const pi = starOfTeam(S.fav); out.cards.push(addCard(pi, "x")); break; }
     case 16: for (const b in S.ai.m) S.ai.m[b] = S.ai.m[b].map(x => x / 2); S.ai.d = S.ai.d.map(x => x / 2 + .5); out.lines.push("🕵️ NOVA hat die Hälfte deiner Gewohnheiten vergessen!"); break;
-    case 18: tal(2000); break;
+    case 18: tal(6000); break;
     case 22: pk("xmas", 3); break;
-    case 24: { const pi = PLAYERS.map((p, i) => i).filter(i => PLAYERS[i].t === S.fav).sort((a, b) => PLAYERS[b].ovr - PLAYERS[a].ovr)[0]; out.cards.push(addCard(pi, "i")); tal(3000); break; }
+    case 24: { const pi = PLAYERS.map((p, i) => i).filter(i => PLAYERS[i].t === S.fav).sort((a, b) => PLAYERS[b].ovr - PLAYERS[a].ovr)[0]; out.cards.push(addCard(pi, "i")); tal(10000); break; }
   }
   checkAch();
   return out;
@@ -602,9 +648,9 @@ function doorGame(n, score) {
   const out = {lines:[], cards:[], packs:[]};
   const tal = v => { if (v > 0) { S.taler += v; out.lines.push(`🪙 ${fmtN(v)} Taler`); } };
   const g = DOORS[n].game;
-  if (g === "fg") { out.lines.push(`🥅 ${score} von 5 Kicks verwandelt`); tal(score * (n === 17 ? 300 : 200)); if (score === 5) { S.packs.gold++; out.lines.push("🏆 Perfekt! Ein Gold-Pack obendrauf"); } }
-  if (g === "quiz") { out.lines.push(`❓ ${score} von 3 richtig`); tal(score * 300); if (score === 3) { S.packs.team++; out.lines.push("❤️ Alles richtig: ein Team-Pack"); } }
-  if (g === "throw") { out.lines.push(`🎯 ${score} Pässe angekommen`); tal(score * 40); if (score >= 15) { S.packs.gold++; out.lines.push("🏆 Starker Arm: ein Gold-Pack"); } }
+  if (g === "fg") { out.lines.push(`🥅 ${score} von 5 Kicks verwandelt`); tal(score * (n === 17 ? 600 : 400)); if (score === 5) { S.packs[n === 17 ? "prime" : "gold"]++; out.lines.push(n === 17 ? "💎 Perfekt! Ein Prime-Pack obendrauf" : "🏆 Perfekt! Ein Gold-Pack obendrauf"); } }
+  if (g === "quiz") { out.lines.push(`❓ ${score} von 3 richtig`); tal(score * 600); if (score === 3) { S.packs.team++; out.lines.push("❤️ Alles richtig: ein Team-Pack"); } }
+  if (g === "throw") { out.lines.push(`🎯 ${score} Pässe angekommen`); tal(score * 80); if (score >= 15) { S.packs.gold++; out.lines.push("🏆 Starker Arm: ein Gold-Pack"); } }
   if (g === "wheel") {
     const w = WHEEL[score]; out.lines.push("🎡 " + w.n);
     if (w.m) tal(w.m);
@@ -613,9 +659,9 @@ function doorGame(n, score) {
   }
   if (g === "scout") out.cards.push(addCard(score.pi, score.ed));
   if (g === "wish") {
-    if (score === 0) { S.packs.gold += 2; out.lines.push("🏆 2 Gold-Packs"); }
+    if (score === 0) { S.packs.prime++; S.packs.gold++; out.lines.push("💎 Ein Prime-Pack und 🏆 ein Gold-Pack"); out.packs.push("prime"); }
     if (score === 1) { out.cards.push(addCard(starOfTeam(S.fav, 3), "e")); }
-    if (score === 2) tal(3000);
+    if (score === 2) tal(8000);
   }
   checkAch();
   return out;
