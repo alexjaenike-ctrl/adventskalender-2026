@@ -3,21 +3,25 @@
 Ein reines Sammelspiel als Handy-App (PWA): Packs öffnen, Karten einkleben, Sets komplett machen. Ohne Minispiele und ohne Football-Matches. Zuerst angeboten wird dein Lieblingsteam (die Kansas City Chiefs).
 
 - **📒 Album:** 32 Teams × 11 Spieler = 352 Plätze. Jede neue Karte klebt sich von selbst ein. Leere Plätze zeigen, wer noch fehlt.
-- **🥉🥈🥇💎 Team-Sets in 4 Stufen:** Bronze (alle 11 Spieler), Silber (alle in Glanz oder besser), Gold (alle Numbered oder besser), Diamant (alle mit Autogramm oder besser). Jede Stufe bringt Taler und ab Silber ein Pack. Das Lieblingsteam zahlt mehr.
-- **✨ Editionen:** Basis, Glanz, Numbered (/99), Weihnachten (/24), Auto (/49), Patch (/25), Auto-Patch (/10) und das Einzelstück 1/1. Jede nummerierte Karte hat eine eigene Seriennummer. Die Nummer 1 und die letzte Nummer sind besonders (+50 % Wert).
-- **🌈 Regenbogen:** Ein Spieler in allen 6 Editionen von Basis bis Auto-Patch.
-- **🎁 Packs:** Alle 3 Stunden ein Gratis-Pack (bis zu 3 gespeichert). Dazu Tagesgeschenk mit Serie, 3 Tagesaufgaben (alle geschafft: Pro-Pack) und Level-Belohnungen. Im Shop gibt es 12 Packs von 1.000 Taler bis 1 Million. Je teurer, desto besser, und desto mehr bekommt man pro Taler: Ab dem Gold-Pack (15.000) ist der Inhalt im Schnitt mehr wert als der Preis. Jedes Pack zeigt den Ø-Wert seines Inhalts. Ab 10.000, 50.000, 100.000 und 1 Million Wert wird das Aufdecken immer spektakulärer (Walkout, Strahlen, Countdown, Feuerwerk).
-- **🍀 Glücksbalken:** Jedes Pack ohne Autogramm füllt ihn. Ist er voll, ist im nächsten Pack ein Autogramm oder besser garantiert.
-- **🎟️ Sammler-Chips:** Doppelte Basis- und Glanz-Karten werden zu Chips. Damit holt man gezielt fehlende Basis- oder Glanz-Karten. So bleibt kein Album ewig unvollständig.
-- **⭐ Sammler-Level:** Jede Karte bringt XP (neue Spieler und seltene Editionen am meisten). Jedes Level bringt Taler, alle 5 Level ein Pack. Titel von „Rookie-Sammler“ bis „Hall of Famer“.
-- **🃏 Sammlung:** Alle Karten mit Filtern (Wert, Edition, Team, Doppelte, heute neu). Karten-Detail mit 3D-Neigung, Seriennummern, Vitrine (6 Lieblingskarten auf dem Startbildschirm), Tauschen und Verkaufen.
-- **🤝 Händler:** Täglich 5 Karten zum anderthalbfachen Wert, vor allem Spieler, die im Album noch fehlen. Verkaufen bringt 10 % des Werts.
-- **🏅 Ziele:** 31 Erfolge, Statistik, Sammlungswert mit Meilensteinen.
-- **🎄 Adventskalender:** 24 Türchen mit Weihnachts-Packs, Talern und einem Weihnachts-Star deines Teams. Verpasste Türchen gehen bis 6. Januar.
+- **📘💿💼🎄 Vier Serien nach dem Vorbild echter Sammelkarten-Jahrgänge** (Aufbau, Pack-Inhalte, Box-Arten, Quoten und Preise wie bei echten NFL-Karten 2026, aber mit eigenen Namen):
+  - **Serie 26** (Papier): Basis, Regenbogenfolie, nummerierte Farben Grün /99, Gold /50, Orange /25, Schwarz /10, Rot /5, Druckplatte 1/1, Insert „Stars der Liga“, Trikot-Karten, Autogramme, Trikot-Autos /25.
+  - **Chrom 26:** Chrom-Basis, Prisma und die Farbleiter Aqua /199, Blau /150, Grün /99, Lila /75, Gold /50, Orange /25, Schwarz /10, Rot /5, Super 1/1. Dazu Chrom-Autos (Gold /50, Rot /5, Super 1/1), Insert „Chrom-Kracher“ und der Case-Hit „Titanen“.
+  - **Edel 26:** eine Karte pro Box, ein Patch-Autogramm eines Stars (/10, /5 oder 1/1).
+  - **Holiday 26:** nur im Dezember, mit der Schneeflocke /24.
+- **📦 Boxen wie im Laden** (1 Dollar = 100 Taler): Serie Hobby-Pack 600, Value-Box 2.500, Mega-Box 5.000, Hobby-Box 13.000 (20 Packs × 12, 1 Auto oder Trikot garantiert), Jumbo-Box 28.000 (10 × 40, 1 Auto + 1 Trikot); Chrom Hanger 2.000, Mega 8.000 (2 nummerierte garantiert), Hobby 45.000 (20 × 4, 1 Auto), Jumbo 80.000 (12 × 11, 2 Autos), Hobby-Kiste 400.000 (12 Hobby-Boxen, 12 Autos + 1 Titanen); Edel-Box 100.000; Holiday-Box 4.000; Team-Set 1.000. Wie in echt ist eine Box im Schnitt etwas weniger wert als ihr Preis. Jede Box zeigt alle Quoten („1:34 Packs“), Ø-Inhalt und Garantien.
+- **🗃️ Versiegelte Packs:** Eine gekaufte Box liegt als Stapel versiegelter Packs bereit. Man öffnet sie Pack für Pack oder alle auf einmal, auch später.
+- **🥉🥈🥇💎 Team-Sets in 4 Stufen:** Bronze (alle 11 Spieler), Silber (alle als Chrom-Karte), Gold (alle nummeriert), Diamant (alle mit Autogramm). Das Lieblingsteam zahlt mehr. Dazu die Serien-Sets (alle 352 Basis- bzw. Chrom-Karten) und 3 Insert-Sets.
+- **🌈 Regenbogen:** Ein Spieler in der ganzen Chrom-Farbleiter (10 Karten).
+- **🎁 Gratis:** Alle 3 Stunden ein Serie-Hobby-Pack (bis zu 3 gespeichert), Tagesgeschenk mit Serie, 3 Tagesaufgaben, Level-Belohnungen, Adventskalender.
+- **🍀 Glücksbalken:** Jedes Pack ohne Autogramm füllt ihn. Bei 100 % ist im nächsten Pack ein Autogramm garantiert.
+- **🎟️ Sammler-Chips:** Doppelte werden zu Chips. Damit holt man gezielt Basis-, Chrom- und Grün-/99-Karten.
+- **🤝 Händler:** Täglich 6 Einzelkarten zum anderthalbfachen Wert: fehlende Spieler, eine Karte für die nächste Set-Stufe des Lieblingsteams und eine für das Team, dem am wenigsten fehlt. Verkaufen bringt 25 % des Werts.
+- **⭐ Sammler-Level, 🏅 37 Erfolge, 🃏 Sammlung** mit Filtern (Wert, nummeriert, Autos & Trikots, Inserts, Serie, Team), Karten-Detail mit 3D-Neigung, Seriennummern und Vitrine.
+- **Tempo** (Simulation, sehr aktiver Spieler): Bronze für alle Teams nach etwa 1 Woche, Silber nach 1–2 Monaten, Gold nach etwa einem halben Jahr, Diamant nach über einem Jahr.
 
 Das alte Football-Spiel **Dynasty 26** liegt weiter unter [`dynasty/`](dynasty/) (Link im Menü ☰).
 
-Fan-Projekt ohne offizielle Logos. Spielerstärken, Werte und Editionen sind erfunden. Es gibt kein echtes Geld und keine Käufe.
+Fan-Projekt ohne offizielle Logos. Spielerstärken, Werte und Quoten sind an echten Serien orientiert, aber erfunden; keine Marken- oder Produktnamen. Es gibt kein echtes Geld und keine Käufe.
 
 **Installieren:** Seite auf dem Handy öffnen →
 - iPhone (Safari): Teilen → „Zum Home-Bildschirm“
@@ -25,4 +29,4 @@ Fan-Projekt ohne offizielle Logos. Spielerstärken, Werte und Editionen sind erf
 
 Läuft nach dem ersten Öffnen auch offline. Der Spielstand wird nur auf dem eigenen Gerät gespeichert (Sichern und Laden über das Menü).
 
-Dateien: `index.html`, `style.css`, `data.js` (Teams, Spieler, Editionen, Packs, Sets, Aufgaben, Kalender, Erfolge), `engine.js` (Sammel-Logik ohne Grafik), `ui.js` (Oberfläche), `sw.js` (Offline-Cache).
+Dateien: `index.html`, `style.css`, `data.js` (Teams, Spieler, Serien, Varianten, Pack-Typen mit Quoten, Boxen, Sets, Aufgaben, Kalender, Erfolge), `engine.js` (Sammel-Logik ohne Grafik), `ui.js` (Oberfläche), `sw.js` (Offline-Cache).
