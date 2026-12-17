@@ -41,7 +41,7 @@ const vib = p => { if (S.vib && navigator.vibrate) try { navigator.vibrate(p); }
 function badge(t, cls = "") { const T = TEAM[t]; return `<span class="tb ${cls}" style="--c1:${T.c1};--c2:${T.c2}">${T.k}</span>`; }
 function initials(n) { return n.replace(/ (Jr\.|Sr\.|II|III|IV)$/, "").split(" ").map(w => w[0]).join("").slice(0, 2); }
 const POSI = {QB:"🎯", RB:"💨", WR:"🙌", TE:"🧱", OL:"🛡️", DL:"🦍", LB:"🔨", CB:"🔒", S:"🦅", K:"🦶"};
-const fmtK = v => v >= 1e6 ? (Math.round(v / 1e5) / 10).toLocaleString("de-DE") + " Mio" : v >= 1e4 ? Math.round(v / 1000) + "K" : fmtN(v);
+const fmtK = v => v >= 1e6 ? (Math.round(v / 1e5) / 10).toLocaleString("de-DE") + " Mio" : v >= 1e5 ? Math.round(v / 1000) + "K" : v >= 1e4 ? (Math.round(v / 100) / 10).toLocaleString("de-DE") + "K" : fmtN(v);
 const pctTxt = x => x > 1 ? "Ø " + (Math.round(x * 10) / 10).toLocaleString("de-DE") + " je Pack" : x >= .095 || x === 0 ? Math.round(x * 100) + " %" : x >= .01 ? (Math.round(x * 1000) / 10).toLocaleString("de-DE") + " %" : x >= .001 ? (Math.round(x * 10000) / 100).toLocaleString("de-DE") + " %" : "< 0,1 %";
 const autoName = n => { const w = n.replace(/ (Jr\.|Sr\.|II|III|IV)$/, "").split(" "); return w.length > 1 ? w[0][0] + ". " + w.slice(1).join(" ") : n; };
 // Eine Karte zeichnen (auch Karten, die man nicht besitzt, z. B. beim Händler)
@@ -145,7 +145,7 @@ const VIEWS = {
     h += ownPacks(true);
     const goal = Object.keys(PACKS).filter(t => PACKS[t].cost > S.taler).sort((a, b) => PACKS[a].cost - PACKS[b].cost)[0];
     if (goal) h += `<div class="goal">${pkArt(goal, "", "xs")}<div><small>🎯 Nächstes Sparziel</small><b>${PACKS[goal].n}</b>${bar(S.taler / PACKS[goal].cost)}<small>noch 🪙 ${fmtN(PACKS[goal].cost - S.taler)}</small></div></div>`;
-    h += `<h3>🛒 Pack-Shop</h3><p class="hintp">Je teurer das Pack, desto besser die Spieler und desto öfter Numbered, Auto und Patch. Tippe für alle Chancen.</p>`;
+    h += `<h3>🛒 Pack-Shop</h3><p class="hintp">Je teurer das Pack, desto besser die Spieler und desto mehr bekommst du pro Taler: Ab dem Gold-Pack ist der Inhalt im Schnitt mehr wert als der Preis. Tippe für alle Chancen.</p>`;
     [0, 1, 2, 3, 4].forEach(g => {
       const ks = Object.keys(PACKS).filter(t => PACKS[t].cost && vtier(PACKS[t].cost) === g).sort((a, b) => PACKS[a].cost - PACKS[b].cost);
       if (!ks.length) return;
@@ -153,12 +153,12 @@ const VIEWS = {
       ks.forEach(t => {
         const P = PACKS[t], st = pstat(t);
         h += `<div class="row shop t${g}" data-act="pinfo" data-a="${t}">${pkArt(t, "", "sm")}<div class="pd"><b>${P.n}</b><small>${t === "team" ? `5 Spieler der ${TEAM[S.fav].s}, 1× Numbered` : P.d}</small>
-          <div class="pchips">${st.pic >= .02 ? `<span class="ich">1/1 ${pctTxt(st.pic)}</span>` : st.paut >= .005 ? `<span class="ich">✍️ Auto+ ${pctTxt(st.paut)}</span>` : ""}${st.pnum >= .05 ? `<span>#️⃣ Numbered+ ${pctTxt(st.pnum)}</span>` : ""}</div></div>
-          <button class="buy" data-act="buy" data-a="${t}"${S.taler < P.cost ? " disabled" : ""}>🪙 ${fmtK(P.cost)}</button></div>`;
+          <div class="pchips"><span class="evch">Ø Inhalt 🪙 ${fmtK(st.val)}</span>${st.pic >= .02 ? `<span class="ich">1/1 ${pctTxt(st.pic)}</span>` : st.paut >= .005 ? `<span class="ich">✍️ Auto+ ${pctTxt(st.paut)}</span>` : ""}${st.pnum >= .05 ? `<span>#️⃣ Numbered+ ${pctTxt(st.pnum)}</span>` : ""}</div></div>
+          <button class="buy" data-act="buy" data-a="${t}"${S.taler < P.cost ? " disabled" : ""}>🪙 ${P.cost >= 1e6 ? fmtK(P.cost) : fmtN(P.cost)}</button></div>`;
       });
     });
     const offs = offers(), own = ownIndex();
-    h += `<h3>🤝 Händler <small>neue Karten um Mitternacht</small></h3><p class="hintp">Vor allem Spieler, die dir im Album noch fehlen. Preis: doppelter Kartenwert.</p>
+    h += `<h3>🤝 Händler <small>neue Karten um Mitternacht</small></h3><p class="hintp">Vor allem Spieler, die dir im Album noch fehlen. Preis: anderthalbfacher Kartenwert.</p>
       <div class="offers">${offs.map((o, i) => `<div class="offer${o.sold ? " sold" : ""}">${own[o.pi] == null && !o.sold ? '<small class="miss">📒 fehlt dir</small>' : ""}${cardHTML(ckey(o.pi, o.ed))}${o.sold ? `<small>✅ Gekauft</small>` : `<button class="buy" data-act="offer" data-a="${i}"${S.taler < o.price ? " disabled" : ""}>🪙 ${fmtN(o.price)}</button>`}</div>`).join("")}</div>`;
     return h;
   },
@@ -281,7 +281,7 @@ function packInfo(t) {
   const P = PACKS[t], st = pstat(t), g0 = P.cnt - P.g.length, ge = P.ge || [];
   const eds = Object.entries(P.ew), es = eds.reduce((a, [, w]) => a + w, 0);
   modal(`<div class="pinfoh">${pkArt(t)}<div><h2>${P.n}</h2><p class="hintp">${t === "team" ? `${P.cnt} Spieler der ${TEAM[S.fav].s}` : P.d}</p>${P.cost ? `<b class="price">🪙 ${fmtN(P.cost)}</b>` : "<b class='price'>Nur als Geschenk</b>"}</div></div>
-    <div class="pstats"><p>Ø Rating<b>${Math.round(st.avg)}</b></p><p>Mindest-Rating<b>${P.lo}+</b></p><p>Bestes möglich<b>${st.top}</b></p>
+    <div class="pstats"><p>Ø Wert des Inhalts<b>🪙 ${fmtK(st.val)}</b></p><p>Ø Rating<b>${Math.round(st.avg)}</b></p><p>Bestes möglich<b>${st.top}</b></p>
       <p>Numbered oder besser<b>${pctTxt(st.pnum)}</b></p><p>Auto oder Patch<b>${pctTxt(st.paut)}</b></p><p>1/1 je Pack<b>${pctTxt(st.pic)}</b></p></div>
     <h4>Chance auf eine Karte im Wert von …</h4><div class="vtrow">${[1, 2, 3, 4].map(i => `<span class="v${i}">${["", "10.000+", "50.000+", "100.000+", "1 Million+"][i]}<b>${pctTxt(st.vt[i])}</b></span>`).join("")}</div>
     <h4>Inhalt</h4><ul class="plist">${Array.from({length:P.cnt}, (_, i) => { const e = i >= P.cnt - ge.length ? ge[i - P.cnt + ge.length] : null; return `<li>Karte ${i + 1}: ${i >= g0 ? `<b>garantiert ${P.g[i - g0]}+</b>` : `${P.lo}+`}${e ? ` · <b class="ed-${e}">mindestens ${ED[e].n}</b>` : ""}</li>`; }).join("")}</ul>
@@ -458,7 +458,7 @@ function menuModal() {
 function helpModal() {
   modal(`<h2>❓ So geht's</h2><div class="help">
     <p><b>📒 Das Ziel:</b> Sammle alle ${PLAYERS.length} Spieler der 32 NFL-Teams. Jede Karte, die du ziehst, klebt sich von selbst ins Album.</p>
-    <p><b>🎁 Packs:</b> Alle ${FREE_PACK_H} Stunden ein Gratis-Pack (bis zu ${FREE_MAX} gespeichert). Dazu Tagesgeschenk, Tagesaufgaben, Level-Belohnungen und im Dezember der Adventskalender. Im Shop gibt es Packs von 2.500 Taler bis 1 Million.</p>
+    <p><b>🎁 Packs:</b> Alle ${FREE_PACK_H} Stunden ein Gratis-Pack (bis zu ${FREE_MAX} gespeichert). Dazu Tagesgeschenk, Tagesaufgaben, Level-Belohnungen und im Dezember der Adventskalender. Im Shop gibt es Packs von 1.000 Taler bis 1 Million.</p>
     <p><b>✨ Editionen:</b> Basis, Glanz, Numbered (/99), Auto mit Unterschrift (/49), Patch mit Trikot-Stück (/25), Auto-Patch (/10) und das Einzelstück 1/1. Jede nummerierte Karte hat ihre eigene Nummer. Die Nummer 1 und die letzte Nummer sind besonders: +50 % Wert.</p>
     <p><b>🥉🥈🥇💎 Team-Sets:</b> Jedes Team hat 4 Stufen: Bronze (alle 11), Silber (alle in Glanz oder besser), Gold (alle Numbered oder besser), Diamant (alle mit Autogramm oder besser). Dein Lieblingsteam bringt am meisten.</p>
     <p><b>🌈 Regenbogen:</b> Ein Spieler in allen 6 Editionen von Basis bis Auto-Patch.</p>
@@ -535,12 +535,6 @@ function boot() {
   $("#app").classList.remove("pick");
   document.documentElement.style.setProperty("--fc1", favTeam().c1); document.documentElement.style.setProperty("--fc2", favTeam().c2);
   TAB = "home"; render(true);
-  if (S.imp) {
-    const n = S.imp; S.imp = 0; checkAll(); FX.length = 0; save(); render(true);
-    modal(`<h2>📒 Willkommen im Touchdown-Album!</h2><p>Dein Spiel ist jetzt ein reines Sammelspiel. <b>${fmtN(n)} Karten</b> und deine Taler aus Dynasty 26 sind schon eingeklebt.</p>
-      <div class="help"><p>📒 Fülle das Album mit allen ${PLAYERS.length} Spielern und schaff die Team-Sets 🥉🥈🥇💎.</p><p>🎟️ Doppelte werden zu Chips – damit holst du fehlende Spieler.</p><p>🍀 Der Glücksbalken garantiert dir regelmäßig ein Autogramm.</p><p class="hintp">Das alte Football-Spiel findest du weiter im Menü ☰.</p></div>
-      <button class="big" data-act="tab" data-a="album">📒 Album ansehen</button>`);
-  }
 }
 function loop() {
   if (!S.fav) return;

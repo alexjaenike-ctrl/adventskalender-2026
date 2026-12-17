@@ -1,6 +1,6 @@
 /* Touchdown-Album – Sammel-Logik ohne DOM: Packs, Album, Sets, Level, Chips, Glücksbalken, Aufgaben, Kalender */
 "use strict";
-const SAVE_KEY = "touchdown-album-v1", OLD_KEY = "dynasty26-v1";
+const SAVE_KEY = "touchdown-album-v2";   // v2: Neustart mit neuen Preisen
 const now = () => Date.now();
 const R = Math.random;
 const rnd = (a, b) => a + R() * (b - a);
@@ -34,7 +34,6 @@ function load() {
   for (const k in f.st) if (S.st[k] == null) S.st[k] = f.st[k];
   for (const k in f.gift) if (S.gift[k] == null) S.gift[k] = f.gift[k];
   for (const k in PACKS) if (!S.packs[k]) S.packs[k] = 0;
-  if (!S.fav) importDynasty();
   if (S.fav) { freeUpdate(); dailyMis(); }
   return S;
 }
@@ -46,27 +45,6 @@ function importSave(txt) {
   if (!d || d.v !== 1 || !d.cards) throw new Error("Das ist kein Touchdown-Album-Spielstand");
   localStorage.setItem(SAVE_KEY, JSON.stringify(d)); load();
 }
-// Karten aus dem alten Dynasty 26 übernehmen (einmalig beim ersten Start)
-function importDynasty() {
-  let d = null;
-  try { d = JSON.parse(localStorage.getItem(OLD_KEY) || "null"); } catch (e) { d = null; }
-  if (!d || !d.fav || !d.cards) return;
-  const MAP = (d.eco || 0) < 3 ? {e:"n", i:"a"} : {};
-  let n = 0;
-  for (const k in d.cards) {
-    const pi = cpi(k); let ed = ced(k); ed = MAP[ed] || ed;
-    if (!PLAYERS[pi] || !ED[ed]) continue;
-    const old = d.cards[k], nk = ckey(pi, ed), copies = 1 + (old.n || 0), E = ED[ed];
-    const c = S.cards[nk] || (S.cards[nk] = {n:-1, ts:old.ts || now(), ss:[]});
-    c.n += copies; n += copies;
-    if (E.run) for (let i = 0; i < copies; i++) c.ss.push(i === 0 && old.sn ? old.sn : ri(1, E.run));
-    S.album[pi] = 1;
-  }
-  S.fav = d.fav; S.taler = Math.max(S.taler, d.taler || 0); S.imp = n; S.tut = 0;
-  for (const k in PACKS) S.packs[k] = (d.packs && d.packs[k]) || 0;
-  S.lvl = 1 + Math.floor(Math.sqrt(n) / 2);
-}
-
 /* ---------- Karten ---------- */
 const ckey = (pi, ed) => pi + "|" + ed;
 const cpi = k => +k.split("|")[0];
@@ -182,7 +160,7 @@ function openPack(type) {
   if (res.some(c => ED[c.ed].o >= 3)) S.luck = 0; else S.luck = Math.min(100, S.luck + luckPts(type));
   S.st.packs++;
   misEv("pack");
-  if (PACKS[type].cost >= 12000) misEv("bigpack");
+  if (PACKS[type].cost >= 12500) misEv("bigpack");
   if (S.tut === 1) S.tut = 2;
   checkAll();
   return res;

@@ -67,17 +67,17 @@ const ED = {
    lo = Mindest-Rating jeder Karte, g = garantierte Mindest-Ratings für die letzten Karten,
    dec = wie schnell hohe Ratings seltener werden (kleiner = seltener), ew = Editionen */
 const PACKS = {
-  rookie:{n:"Rookie-Pack", d:"3 Spieler, fast nur Basis", ico:"🧢", cost:2500, cnt:3, lo:50, hi:72, g:[], dec:.9, ew:{b:93, g:7}, fav:.1, tier:1, c1:"#3a4a5e", c2:"#b6c2d9"},
+  rookie:{n:"Rookie-Pack", d:"3 Spieler, fast nur Basis", ico:"🧢", cost:1000, cnt:3, lo:50, hi:72, g:[], dec:.9, ew:{b:93, g:7}, fav:.1, tier:1, c1:"#3a4a5e", c2:"#b6c2d9"},
   std:{n:"Kickoff-Pack", d:"5 Spieler aus allen Teams", ico:"🏈", cost:5000, cnt:5, lo:50, g:[64], dec:.92, ew:{b:86, g:11, n:2.4, a:.3, e:.08, r:.02, i:.004}, fav:.15, tier:1, c1:"#1d3a8a", c2:"#4da3ff"},
-  pro:{n:"Pro-Pack", d:"5 Spieler, 1× mindestens Glanz", ico:"💪", cost:12000, cnt:5, lo:56, g:[70], ge:["g"], dec:.92, ew:{b:76, g:18, n:4.5, a:.6, e:.15, r:.04, i:.01}, fav:.15, tier:2, c1:"#0f5a5a", c2:"#3fd4c0"},
-  off:{n:"Offense-Pack", d:"5 Angreifer, 1× mindestens Glanz", ico:"🎯", cost:22000, cnt:5, lo:62, g:[74], ge:["g"], dec:.93, ew:{b:68, g:23, n:6.5, a:1, e:.3, r:.07, i:.02}, fav:.15, pos:"off", tier:2, c1:"#7a2a00", c2:"#ff8a3d"},
-  def:{n:"Defense-Pack", d:"5 Verteidiger, 1× mindestens Glanz", ico:"🛡️", cost:22000, cnt:5, lo:62, g:[74], ge:["g"], dec:.93, ew:{b:68, g:23, n:6.5, a:1, e:.3, r:.07, i:.02}, fav:.15, pos:"def", tier:2, c1:"#1d2a7a", c2:"#6b8cff"},
-  team:{n:"Team-Pack", d:"5 Spieler deines Lieblingsteams, 1× Numbered", ico:"❤️", cost:30000, cnt:5, lo:56, g:[], ge:["n"], dec:.95, ew:{b:70, g:22, n:6, a:.9, e:.25, r:.06, i:.02}, fav:1, tier:2, c1:"#8a1020", c2:"#ffb81c", favc:1},
-  gold:{n:"Gold-Pack", d:"5 Spieler, 1× Numbered garantiert", ico:"🏆", cost:40000, cnt:5, lo:64, g:[76], ge:["n"], dec:.93, ew:{b:62, g:26, n:9, a:1.3, e:.35, r:.09, i:.025}, fav:.15, tier:3, c1:"#6b4a00", c2:"#ffd75e"},
-  prime:{n:"Prime-Pack", d:"5 Spieler, 2× Numbered garantiert", ico:"💎", cost:60000, cnt:5, lo:66, g:[78, 80], ge:["n", "n"], dec:.94, ew:{b:52, g:30, n:13, a:2, e:.6, r:.18, i:.05}, fav:.15, tier:3, c1:"#3a0e6b", c2:"#c38bff"},
-  elite:{n:"Auto-Pack", d:"4 Sonder-Editionen, 1× Autogramm garantiert", ico:"✍️", cost:90000, cnt:4, lo:76, g:[86], ge:["a"], dec:.94, ew:{g:52, n:32, a:11, e:3.5, r:1.2, i:.3}, fav:.15, tier:4, c1:"#141414", c2:"#ffd25e"},
-  legend:{n:"Patch-Pack", d:"3 Stars, Auto und Trikot-Patch garantiert", ico:"🧵", cost:250000, cnt:3, lo:78, g:[88, 90], ge:["a", "e"], dec:.95, ew:{g:40, n:34, a:16, e:7, r:2.4, i:.6}, fav:.15, tier:4, c1:"#5a0a1e", c2:"#ff5a7a"},
-  icon:{n:"Auto-Patch-Pack", d:"1 Auto-Patch (/10) oder sogar ein 1/1", ico:"🔱", cost:500000, cnt:1, lo:94, g:[], ge:["r"], dec:.97, ew:{r:85, i:15}, fav:.15, tier:5, c1:"#2a0d4d", c2:"#ff9ad5"},
+  pro:{n:"Pro-Pack", d:"5 Spieler, 1× mindestens Glanz", ico:"💪", cost:7000, cnt:5, lo:56, g:[70], ge:["g"], dec:.92, ew:{b:76, g:18, n:4.5, a:.6, e:.15, r:.04, i:.01}, fav:.15, tier:2, c1:"#0f5a5a", c2:"#3fd4c0"},
+  off:{n:"Offense-Pack", d:"5 Angreifer, 1× mindestens Glanz", ico:"🎯", cost:12500, cnt:5, lo:62, g:[74], ge:["g"], dec:.93, ew:{b:68, g:23, n:6.5, a:1, e:.3, r:.07, i:.02}, fav:.15, pos:"off", tier:2, c1:"#7a2a00", c2:"#ff8a3d"},
+  def:{n:"Defense-Pack", d:"5 Verteidiger, 1× mindestens Glanz", ico:"🛡️", cost:10000, cnt:5, lo:62, g:[74], ge:["g"], dec:.93, ew:{b:68, g:23, n:6.5, a:1, e:.3, r:.07, i:.02}, fav:.15, pos:"def", tier:2, c1:"#1d2a7a", c2:"#6b8cff"},
+  team:{n:"Team-Pack", d:"5 Spieler deines Lieblingsteams, 1× Numbered", ico:"❤️", cost:12500, cnt:5, lo:56, g:[], ge:["n"], dec:.95, ew:{b:70, g:22, n:6, a:.9, e:.25, r:.06, i:.02}, fav:1, tier:2, c1:"#8a1020", c2:"#ffb81c", favc:1},
+  gold:{n:"Gold-Pack", d:"5 Spieler, 1× Numbered garantiert", ico:"🏆", cost:15000, cnt:5, lo:64, g:[76], ge:["n"], dec:.93, ew:{b:62, g:26, n:9, a:1.3, e:.35, r:.09, i:.025}, fav:.15, tier:3, c1:"#6b4a00", c2:"#ffd75e"},
+  prime:{n:"Prime-Pack", d:"5 Spieler, 2× Numbered garantiert", ico:"💎", cost:27500, cnt:5, lo:66, g:[78, 80], ge:["n", "n"], dec:.94, ew:{b:52, g:30, n:13, a:2, e:.6, r:.18, i:.05}, fav:.15, tier:3, c1:"#3a0e6b", c2:"#c38bff"},
+  elite:{n:"Auto-Pack", d:"4 Sonder-Editionen, 1× Autogramm garantiert", ico:"✍️", cost:60000, cnt:4, lo:76, g:[86], ge:["a"], dec:.94, ew:{g:52, n:32, a:11, e:3.5, r:1.2, i:.3}, fav:.15, tier:4, c1:"#141414", c2:"#ffd25e"},
+  legend:{n:"Patch-Pack", d:"3 Stars, Auto und Trikot-Patch garantiert", ico:"🧵", cost:150000, cnt:3, lo:78, g:[88, 90], ge:["a", "e"], dec:.95, ew:{g:40, n:34, a:16, e:7, r:2.4, i:.6}, fav:.15, tier:4, c1:"#5a0a1e", c2:"#ff5a7a"},
+  icon:{n:"Auto-Patch-Pack", d:"1 Auto-Patch (/10) oder sogar ein 1/1", ico:"🔱", cost:225000, cnt:1, lo:94, g:[], ge:["r"], dec:.97, ew:{r:85, i:15}, fav:.15, tier:5, c1:"#2a0d4d", c2:"#ff9ad5"},
   mythos:{n:"1/1-Pack", d:"3 Einzelstücke 1/1, eins davon 1 Million wert", ico:"🐉", cost:1000000, cnt:3, lo:86, g:[102], ge:["i", "i", "i"], dec:.97, ew:{i:1}, fav:.15, tier:6, c1:"#3d0000", c2:"#ffcc33"},
   xmas:{n:"Weihnachts-Pack", d:"5 Spieler, 1× Weihnachts-Edition /24", ico:"🎄", cost:0, cnt:5, lo:60, g:[74], ge:["x"], dec:.93, ew:{b:58, g:26, x:10, n:4, a:1.4, e:.4, r:.1, i:.03}, fav:.25, tier:3, c1:"#0e5130", c2:"#c8202b"}
 };
@@ -95,8 +95,8 @@ function cardValue(o) {
   if (v == null) v = 3000000 * Math.pow(1.3, o - 106);
   return v < 10000 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100;
 }
-const SELL_RATE = .08;  // Schnellverkauf: 8 % des Werts
-const BUY_RATE = 2;     // Scout-Angebote: doppelter Wert
+const SELL_RATE = .1;   // Schnellverkauf: 10 % des Werts
+const BUY_RATE = 1.5;   // Händler: anderthalbfacher Wert
 const FREE_PACK_H = 3;   // alle 3 Std. ein Gratis-Pack
 const FREE_MAX = 3;      // höchstens 3 gespeichert
 
@@ -118,7 +118,7 @@ const xpNeed = l => 100 + l * 40;                                 // XP von Leve
 const LVL_TITLES = [[1, "Rookie-Sammler"], [5, "Fan"], [10, "Sammler"], [20, "Kenner"], [30, "Experte"], [40, "Profi-Sammler"], [50, "Meister-Sammler"], [75, "Legende"], [100, "Hall of Famer"]];
 const lvlTitle = l => LVL_TITLES.filter(t => l >= t[0]).pop()[1];
 // Belohnung für jedes neue Level, alle 5 Level zusätzlich ein Pack
-const lvlReward = l => ({tal:1000 + l * 500, pk:l % 5 ? null : l >= 40 ? "elite" : l >= 25 ? "prime" : l >= 10 ? "gold" : "pro"});
+const lvlReward = l => ({tal:500 + l * 200, pk:l % 5 ? null : l >= 40 ? "elite" : l >= 25 ? "prime" : l >= 10 ? "gold" : "pro"});
 
 /* ---------- Tagesgeschenk (7-Tage-Serie) ---------- */
 const GIFT = [{tal:3000}, {tal:4000}, {tal:5000}, {pk:"pro"}, {tal:7000}, {tal:8000}, {pk:"gold"}];
@@ -142,7 +142,7 @@ const MISSIONS = [
   {k:"num", n:"Ziehe eine Numbered-Karte oder besser", ev:"num", goal:1, r:6000},
   {k:"fav", n:"Ziehe 2 Spieler deines Lieblingsteams", ev:"fav", goal:2, r:4000},
   {k:"dup", n:"Tausche 5 Doppelte gegen Chips", ev:"dup", goal:5, r:2500},
-  {k:"big", n:"Öffne ein Pack ab 12.000 Taler", ev:"bigpack", goal:1, r:4000},
+  {k:"big", n:"Öffne ein Pack ab 12.500 Taler", ev:"bigpack", goal:1, r:4000},
   {k:"val", n:"Ziehe Karten im Wert von 10.000 Taler", ev:"val", goal:10000, r:5000}
 ];
 const MISSION_BONUS = "pro";   // alle 3 geschafft
@@ -160,35 +160,35 @@ const DOOR_ORDER = [7, 15, 2, 21, 11, 4, 18, 9, 13, 1, 23, 6, 16, 10, 3, 20, 12,
 
 /* ---------- Erfolge (Belohnung kommt sofort) ---------- */
 const ACH = [
-  {k:"p10", n:"Erste Schritte", d:"10 Packs geöffnet", ok:s => s.st.packs >= 10, r:5000},
-  {k:"p50", n:"Pack-Fan", d:"50 Packs geöffnet", ok:s => s.st.packs >= 50, r:15000},
-  {k:"p200", n:"Pack-Profi", d:"200 Packs geöffnet", ok:s => s.st.packs >= 200, r:50000},
-  {k:"p1000", n:"Pack-Legende", d:"1.000 Packs geöffnet", ok:s => s.st.packs >= 1000, r:200000},
-  {k:"a25", n:"Album-Anfang", d:"25 verschiedene Spieler", ok:() => albumCount() >= 25, r:5000},
-  {k:"a100", n:"Dickes Album", d:"100 verschiedene Spieler", ok:() => albumCount() >= 100, r:20000},
-  {k:"a200", n:"Fast alle", d:"200 verschiedene Spieler", ok:() => albumCount() >= 200, r:60000},
-  {k:"a352", n:"Alle 352!", d:"Jeden Spieler der Liga gesammelt", ok:() => albumCount() >= PLAYERS.length, r:300000},
-  {k:"eg", n:"Es glänzt", d:"Erste Glanz-Karte", ok:() => hasEd("g"), r:2000},
-  {k:"en", n:"Mit Nummer", d:"Erste Numbered-Karte", ok:() => hasEd("n"), r:10000},
-  {k:"ea", n:"Autogramm!", d:"Erste Auto-Karte", ok:() => hasEd("a"), r:25000},
-  {k:"ee", n:"Trikot-Stück", d:"Erste Patch-Karte", ok:() => hasEd("e"), r:50000},
-  {k:"er", n:"Auto-Patch", d:"Erste Auto-Patch-Karte", ok:() => hasEd("r"), r:100000},
-  {k:"ei", n:"Einzelstück", d:"Ein 1/1 gezogen", ok:() => hasEd("i"), r:300000},
-  {k:"sp", n:"Besondere Nummer", d:"Eine Karte mit Seriennummer 1 oder der letzten Nummer", ok:() => Object.keys(S.cards).some(specialSerial), r:20000},
-  {k:"v50", n:"Kleiner Schatz", d:"Sammlungswert 50.000", ok:() => collValue() >= 5e4, r:5000},
-  {k:"v250", n:"Wertvolle Sammlung", d:"Sammlungswert 250.000", ok:() => collValue() >= 2.5e5, r:20000},
-  {k:"v1m", n:"Millionär", d:"Sammlungswert 1 Million", ok:() => collValue() >= 1e6, r:60000},
-  {k:"v5m", n:"Schatzkammer", d:"Sammlungswert 5 Millionen", ok:() => collValue() >= 5e6, r:200000},
-  {k:"b1", n:"Erstes Set", d:"Ein Team in Bronze komplett", ok:() => setCount("b") >= 1, r:10000},
-  {k:"b8", n:"Eine ganze Division", d:"8 Teams in Bronze", ok:() => setCount("b") >= 8, r:40000},
-  {k:"b32", n:"Die ganze Liga", d:"Alle 32 Teams in Bronze", ok:() => setCount("b") >= 32, r:250000},
-  {k:"s1", n:"Silber-Glanz", d:"Ein Team in Silber komplett", ok:() => setCount("s") >= 1, r:40000},
-  {k:"g1", n:"Goldene Seite", d:"Ein Team in Gold komplett", ok:() => setCount("g") >= 1, r:150000},
-  {k:"d1", n:"Diamant", d:"Ein Team in Diamant komplett", ok:() => setCount("d") >= 1, r:500000},
-  {k:"rb", n:"Regenbogen", d:"Ein Spieler in allen 6 Editionen (Basis bis Auto-Patch)", ok:() => PLAYERS.some((p, i) => rainbowOf(i) === RAINBOW.length), r:250000},
-  {k:"l10", n:"Sammler", d:"Sammler-Level 10", ok:s => s.lvl >= 10, r:20000},
-  {k:"l25", n:"Profi", d:"Sammler-Level 25", ok:s => s.lvl >= 25, r:60000},
-  {k:"l50", n:"Meister", d:"Sammler-Level 50", ok:s => s.lvl >= 50, r:200000},
-  {k:"st7", n:"Eine Woche dabei", d:"7 Tage am Stück das Tagesgeschenk geholt", ok:s => s.gift.best >= 7, r:15000},
-  {k:"st30", n:"Treuer Sammler", d:"30 Tage am Stück", ok:s => s.gift.best >= 30, r:60000}
+  {k:"p10", n:"Erste Schritte", d:"10 Packs geöffnet", ok:s => s.st.packs >= 10, r:2000},
+  {k:"p50", n:"Pack-Fan", d:"50 Packs geöffnet", ok:s => s.st.packs >= 50, r:6000},
+  {k:"p200", n:"Pack-Profi", d:"200 Packs geöffnet", ok:s => s.st.packs >= 200, r:20000},
+  {k:"p1000", n:"Pack-Legende", d:"1.000 Packs geöffnet", ok:s => s.st.packs >= 1000, r:80000},
+  {k:"a25", n:"Album-Anfang", d:"25 verschiedene Spieler", ok:() => albumCount() >= 25, r:2000},
+  {k:"a100", n:"Dickes Album", d:"100 verschiedene Spieler", ok:() => albumCount() >= 100, r:8000},
+  {k:"a200", n:"Fast alle", d:"200 verschiedene Spieler", ok:() => albumCount() >= 200, r:25000},
+  {k:"a352", n:"Alle 352!", d:"Jeden Spieler der Liga gesammelt", ok:() => albumCount() >= PLAYERS.length, r:120000},
+  {k:"eg", n:"Es glänzt", d:"Erste Glanz-Karte", ok:() => hasEd("g"), r:1000},
+  {k:"en", n:"Mit Nummer", d:"Erste Numbered-Karte", ok:() => hasEd("n"), r:4000},
+  {k:"ea", n:"Autogramm!", d:"Erste Auto-Karte", ok:() => hasEd("a"), r:10000},
+  {k:"ee", n:"Trikot-Stück", d:"Erste Patch-Karte", ok:() => hasEd("e"), r:20000},
+  {k:"er", n:"Auto-Patch", d:"Erste Auto-Patch-Karte", ok:() => hasEd("r"), r:40000},
+  {k:"ei", n:"Einzelstück", d:"Ein 1/1 gezogen", ok:() => hasEd("i"), r:120000},
+  {k:"sp", n:"Besondere Nummer", d:"Eine Karte mit Seriennummer 1 oder der letzten Nummer", ok:() => Object.keys(S.cards).some(specialSerial), r:8000},
+  {k:"v50", n:"Kleiner Schatz", d:"Sammlungswert 50.000", ok:() => collValue() >= 5e4, r:2000},
+  {k:"v250", n:"Wertvolle Sammlung", d:"Sammlungswert 250.000", ok:() => collValue() >= 2.5e5, r:8000},
+  {k:"v1m", n:"Millionär", d:"Sammlungswert 1 Million", ok:() => collValue() >= 1e6, r:25000},
+  {k:"v5m", n:"Schatzkammer", d:"Sammlungswert 5 Millionen", ok:() => collValue() >= 5e6, r:80000},
+  {k:"b1", n:"Erstes Set", d:"Ein Team in Bronze komplett", ok:() => setCount("b") >= 1, r:4000},
+  {k:"b8", n:"Eine ganze Division", d:"8 Teams in Bronze", ok:() => setCount("b") >= 8, r:16000},
+  {k:"b32", n:"Die ganze Liga", d:"Alle 32 Teams in Bronze", ok:() => setCount("b") >= 32, r:100000},
+  {k:"s1", n:"Silber-Glanz", d:"Ein Team in Silber komplett", ok:() => setCount("s") >= 1, r:16000},
+  {k:"g1", n:"Goldene Seite", d:"Ein Team in Gold komplett", ok:() => setCount("g") >= 1, r:60000},
+  {k:"d1", n:"Diamant", d:"Ein Team in Diamant komplett", ok:() => setCount("d") >= 1, r:200000},
+  {k:"rb", n:"Regenbogen", d:"Ein Spieler in allen 6 Editionen (Basis bis Auto-Patch)", ok:() => PLAYERS.some((p, i) => rainbowOf(i) === RAINBOW.length), r:100000},
+  {k:"l10", n:"Sammler", d:"Sammler-Level 10", ok:s => s.lvl >= 10, r:8000},
+  {k:"l25", n:"Profi", d:"Sammler-Level 25", ok:s => s.lvl >= 25, r:25000},
+  {k:"l50", n:"Meister", d:"Sammler-Level 50", ok:s => s.lvl >= 50, r:80000},
+  {k:"st7", n:"Eine Woche dabei", d:"7 Tage am Stück das Tagesgeschenk geholt", ok:s => s.gift.best >= 7, r:6000},
+  {k:"st30", n:"Treuer Sammler", d:"30 Tage am Stück", ok:s => s.gift.best >= 30, r:25000}
 ];
