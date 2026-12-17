@@ -1,4 +1,4 @@
-/* Dynasty 26 – Spieldaten. Teams und Spieler nach Kader-Stand 2026; Werte, Editionen und Namen der KI sind erfunden. */
+/* Touchdown-Album – Sammeldaten. Teams und Spieler nach Kader-Stand 2026; Ratings, Werte und Editionen sind erfunden. */
 "use strict";
 const TEAMS_RAW = [
   ["BUF","Buffalo Bills","AFC East","#00338D","#C60C30","Josh Allen|QB|5;James Cook|RB|4;DJ Moore|WR|4;Khalil Shakir|WR|3;Dalton Kincaid|TE|3;Dion Dawkins|OT|3;Ed Oliver|DT|3;Greg Rousseau|EDGE|3;Terrel Bernard|LB|3;Christian Benford|CB|3;Amani Hooker|S|2"],
@@ -35,13 +35,6 @@ const TEAMS_RAW = [
   ["SEA","Seattle Seahawks","NFC West","#002244","#69BE28","Sam Darnold|QB|4;Jalen Milroe|QB|2;Zach Charbonnet|RB|2;Jaxon Smith-Njigba|WR|5;Cooper Kupp|WR|3;Charles Cross|OT|3;Leonard Williams|DT|3;DeMarcus Lawrence|EDGE|3;Ernest Jones IV|LB|3;Devon Witherspoon|CB|4;Nick Emmanwori|S|3"]
 ];
 const SLOT_POS = {QB:"QB", RB:"RB", WR:"WR", TE:"TE", OT:"OL", OL:"OL", DT:"DL", EDGE:"DL", LB:"LB", CB:"CB", S:"S", K:"K"};
-const SLOTS = [   // Aufstellung: 11 Plätze
-  {k:"QB", n:"Quarterback", p:"QB", x:50, y:70}, {k:"RB", n:"Running Back", p:"RB", x:50, y:86},
-  {k:"WR1", n:"Receiver 1", p:"WR", x:10, y:62}, {k:"WR2", n:"Receiver 2", p:"WR", x:90, y:62},
-  {k:"TE", n:"Tight End", p:"TE", x:74, y:60}, {k:"OL", n:"Offensive Line", p:"OL", x:34, y:58},
-  {k:"DL", n:"Defensive Line", p:"DL", x:50, y:40}, {k:"LB", n:"Linebacker", p:"LB", x:30, y:28},
-  {k:"CB", n:"Cornerback", p:"CB", x:10, y:34}, {k:"S", n:"Safety", p:"S", x:70, y:16}, {k:"K", n:"Kicker", p:"K", x:90, y:86}
-];
 const hashN = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 // Basis-Rating nach echter Klasse des Spielers (1 = Ergänzungsspieler … 5 = Superstar).
 // Basis-Karten sind bewusst schwach: Die richtig guten Karten sind die seltenen Sonder-Editionen.
@@ -69,10 +62,6 @@ const ED = {
   r:{n:"Auto-Patch", plus:14, col:"#ff7a3d", o:5, run:10, auto:1, patch:1},
   i:{n:"1/1", plus:18, col:"rb", o:6, run:1, auto:1, patch:1}
 };
-const LVL_PLUS = [0, 0, 1, 2, 3, 4];          // OVR-Bonus je Kartenstufe
-const LVL_COPIES = [0, 0, 1, 2, 3, 4];        // Doppelte für die nächste Stufe
-const LVL_COST = [0, 0, 3000, 8000, 18000, 40000]; // Taler für die nächste Stufe
-const CHEM = 2;                                // Team-Chemie: +2 für Spieler deines Lieblingsteams
 
 /* Packs: je teurer, desto höher das Rating.
    lo = Mindest-Rating jeder Karte, g = garantierte Mindest-Ratings für die letzten Karten,
@@ -108,90 +97,98 @@ function cardValue(o) {
 }
 const SELL_RATE = .08;  // Schnellverkauf: 8 % des Werts
 const BUY_RATE = 2;     // Scout-Angebote: doppelter Wert
-const FREE_PACK_H = 4;   // alle 4 Std. ein Gratis-Pack (max. 2 gespeichert)
+const FREE_PACK_H = 3;   // alle 3 Std. ein Gratis-Pack
+const FREE_MAX = 3;      // höchstens 3 gespeichert
 
-/* Spielzüge und Abwehr-Formationen */
-const PLAYS = [
-  {k:"ri", n:"Lauf innen", ico:"🐂", d:"Durch die Mitte"},
-  {k:"ro", n:"Lauf außen", ico:"💨", d:"Um die Ecke"},
-  {k:"ps", n:"Kurzer Pass", ico:"🎯", d:"Sicher, wenig Raum"},
-  {k:"pd", n:"Tiefer Pass", ico:"🚀", d:"Riskant, großer Raumgewinn"},
-  {k:"pa", n:"Play-Action", ico:"🎭", d:"Lauf antäuschen, dann werfen"}
+/* ---------- Album: 4 Stufen pro Team ----------
+   min = Mindest-Edition (Rang aus ED.o), r = Taler, rf = Taler fürs Lieblingsteam, pk = Bonus-Pack */
+const SET_TIERS = [
+  {k:"b", n:"Bronze", ico:"🥉", d:"alle 11 Spieler, egal welche Edition", min:0, r:8000, rf:20000},
+  {k:"s", n:"Silber", ico:"🥈", d:"alle 11 in Glanz oder besser", min:1, r:30000, rf:60000, pk:"pro"},
+  {k:"g", n:"Gold", ico:"🥇", d:"alle 11 als Numbered oder besser", min:2, r:120000, rf:200000, pk:"prime"},
+  {k:"d", n:"Diamant", ico:"💎", d:"alle 11 mit Autogramm oder besser", min:3, r:500000, rf:800000, pk:"legend"}
 ];
-const DEFS = [
-  {k:"box", n:"Lauf-Stopp", ico:"🧱", d:"Viele Spieler an der Linie"},
-  {k:"blz", n:"Blitz", ico:"⚡", d:"Druck auf den Quarterback"},
-  {k:"zon", n:"Zonen-Deckung", ico:"🕸️", d:"Tiefe Räume sichern"},
-  {k:"man", n:"Manndeckung", ico:"🔒", d:"Jeder Receiver eng gedeckt"}
-];
-// Vorteil der Offense (−1 … +1) je Spielzug gegen Abwehr
-const MATRIX = [
-  [-.8, .3, .4, .2],
-  [-.5, -.2, .3, .5],
-  [.4, .5, -.2, -.6],
-  [.6, -.6, -.7, .3],
-  [.8, -.7, 0, -.2]
-];
-// Typische Spielzug-Verteilung je Situation (Down + Distanz) – Startwissen der KI
-const PRIOR = {
-  "1k":[.3, .2, .22, .1, .18], "1m":[.24, .18, .24, .14, .2], "1l":[.24, .18, .24, .14, .2],
-  "2k":[.3, .2, .2, .1, .2], "2m":[.22, .18, .26, .16, .18], "2l":[.12, .1, .34, .3, .14],
-  "3k":[.35, .15, .3, .08, .12], "3m":[.1, .08, .45, .25, .12], "3l":[.05, .05, .35, .45, .1]
-};
+// Regenbogen: ein Spieler in allen 6 Editionen von Basis bis Auto-Patch
+const RAINBOW = ["b", "g", "n", "a", "e", "r"];
 
-/* KI-Rivalin */
-const NOVA = {n:"NOVA", ico:"🤖", d:"Eine lernende KI, die ein Team aus deiner Division führt. Sie öffnet selbst Packs, baut ihr Team aus und studiert deine Spielzüge."};
+/* ---------- Sammler-Level ---------- */
+const XP_CARD = {newP:25, newE:10, dup:3};                       // neuer Spieler, neue Edition, doppelt
+const XP_ED = {b:0, g:5, n:20, x:15, a:60, e:90, r:150, i:500};   // Bonus je Edition
+const xpNeed = l => 100 + l * 40;                                 // XP von Level l auf l + 1
+const LVL_TITLES = [[1, "Rookie-Sammler"], [5, "Fan"], [10, "Sammler"], [20, "Kenner"], [30, "Experte"], [40, "Profi-Sammler"], [50, "Meister-Sammler"], [75, "Legende"], [100, "Hall of Famer"]];
+const lvlTitle = l => LVL_TITLES.filter(t => l >= t[0]).pop()[1];
+// Belohnung für jedes neue Level, alle 5 Level zusätzlich ein Pack
+const lvlReward = l => ({tal:1000 + l * 500, pk:l % 5 ? null : l >= 40 ? "elite" : l >= 25 ? "prime" : l >= 10 ? "gold" : "pro"});
 
-/* Quiz für den Kalender */
-const QUIZ = [
-  ["Wie viele Punkte gibt ein Touchdown (ohne Extrapunkt)?", ["3", "6", "7"], 1],
-  ["Wie viele Spieler hat ein Team gleichzeitig auf dem Feld?", ["9", "11", "12"], 1],
-  ["Wie viele Punkte bringt ein Field Goal?", ["2", "3", "4"], 1],
-  ["Wie heißt das Finale der NFL?", ["Pro Bowl", "Super Bowl", "Grey Cup"], 1],
-  ["Wie viele Versuche (Downs) hat die Offense für 10 Yards?", ["3", "4", "5"], 1],
-  ["Wie viele Punkte gibt ein Safety?", ["1", "2", "3"], 1],
-  ["Wie viele Teams spielen in der NFL?", ["30", "32", "34"], 1],
-  ["Wie lange dauert ein Viertel in der NFL?", ["10 Minuten", "12 Minuten", "15 Minuten"], 2],
-  ["Welche Trophäe bekommt der Super-Bowl-Sieger?", ["Stanley Cup", "Vince Lombardi Trophy", "Heisman Trophy"], 1],
-  ["Wie viele Punkte bringt eine Two-Point-Conversion?", ["1", "2", "3"], 1],
-  ["Wie lang ist das Spielfeld zwischen den Endzonen?", ["80 Yards", "100 Yards", "120 Yards"], 1],
-  ["In welcher Stadt spielen die Chiefs?", ["Kansas City", "St. Louis", "Denver"], 0],
-  ["Wie heißt das Stadion der Chiefs?", ["Lambeau Field", "Arrowhead Stadium", "Soldier Field"], 1],
-  ["In welcher Division spielen die Chiefs?", ["AFC West", "AFC North", "NFC West"], 0],
-  ["Was ist eine Interception?", ["Ein abgefangener Pass", "Ein Foul", "Ein Lauf-Spielzug"], 0],
-  ["Wie viele Rentiere ziehen klassisch den Schlitten (ohne Rudolph)?", ["6", "8", "12"], 1]
-];
+/* ---------- Tagesgeschenk (7-Tage-Serie) ---------- */
+const GIFT = [{tal:3000}, {tal:4000}, {tal:5000}, {pk:"pro"}, {tal:7000}, {tal:8000}, {pk:"gold"}];
 
-/* Adventskalender: 24 verschiedene Überraschungen */
-const DOORS = [
-  null,
-  {ico:"🎁", n:"Start-Geschenk", d:"15.000 Taler und ein Pro-Pack"},
-  {ico:"🎅", n:"Weihnachts-Trikots", d:"Dein Team spielt in Weihnachts-Trikots", cos:"jersey"},
-  {ico:"🥅", n:"Field-Goal-Challenge", d:"5 Kicks, jeder Treffer zahlt sich aus", game:"fg"},
-  {ico:"🏆", n:"Gold-Pack", d:"5 Spieler, 1× Numbered garantiert"},
-  {ico:"🏋️", n:"Trainingslager", d:"Eine zufällige Karte deiner Aufstellung steigt eine Stufe"},
-  {ico:"🥾", n:"Nikolaus", d:"Ein Team-Pack deines Lieblingsteams"},
-  {ico:"❓", n:"Football-Quiz", d:"3 Fragen, jede richtige Antwort zahlt", game:"quiz"},
-  {ico:"❄️", n:"Schnee-Stadion", d:"Ab jetzt schneit es bei deinen Spielen", cos:"snow"},
-  {ico:"🔎", n:"Scout-Wahl", d:"5 verdeckte Karten – du wählst eine", game:"scout"},
-  {ico:"💰", n:"Doppelte Taler", d:"24 Std. doppelte Taler für Siege"},
-  {ico:"🎯", n:"Zielwurf", d:"Wirf den freien Receivern den Ball zu", game:"throw"},
-  {ico:"🎄", n:"Weihnachts-Pack", d:"Mit Weihnachts-Editionen"},
-  {ico:"📣", n:"Fan-Choreo", d:"Die Fans feiern jeden Touchdown mit Choreo", cos:"choreo"},
-  {ico:"🎡", n:"Glücksrad", d:"Dreh am Rad!", game:"wheel"},
-  {ico:"🌟", n:"Weihnachts-Star", d:"Ein Star deines Teams in Weihnachts-Edition"},
-  {ico:"🕵️", n:"KI-Spionage", d:"NOVA vergisst die Hälfte deiner Gewohnheiten"},
-  {ico:"🥅", n:"Field-Goal-Challenge II", d:"Jetzt von weiter weg", game:"fg"},
-  {ico:"🛷", n:"Taler-Schlitten", d:"60.000 Taler"},
-  {ico:"🎯", n:"Zielwurf II", d:"Schneller und schwieriger", game:"throw"},
-  {ico:"🎆", n:"Feuerwerk", d:"Feuerwerk bei jedem Sieg", cos:"fire"},
-  {ico:"📝", n:"Wunschzettel", d:"Such dir eins von drei Geschenken aus", game:"wish"},
-  {ico:"🦌", n:"Rentier-Lieferung", d:"Drei Weihnachts-Packs"},
-  {ico:"❓", n:"Football-Quiz II", d:"Noch mal 3 Fragen", game:"quiz"},
-  {ico:"👑", n:"Heiligabend", d:"Ein 1/1 deines größten Stars und 100.000 Taler"}
+/* ---------- Sammler-Chips: Doppelte eintauschen, Wunschkarten holen ---------- */
+const CHIPS_PER = {b:1, g:4, x:8, n:12, a:40, e:60, r:120, i:0};
+const craftCost = (pi, ed) => { const v = cardValue(PLAYERS[pi].ovr + ED[ed].plus); return ed === "b" ? Math.max(30, Math.round(v / 120)) : Math.max(80, Math.round(v / 40)); };
+const CRAFT_EDS = ["b", "g"];
+
+/* ---------- Glücksbalken: bei 100 % garantiert ein Autogramm oder besser ---------- */
+const luckPts = t => Math.max(3, Math.round(Math.sqrt((PACKS[t].cost || 5000) / 5000) * 4));
+const LUCK_EW = {a:70, e:20, r:8, i:2};
+
+/* ---------- Tagesaufgaben (3 pro Tag) ---------- */
+const MISSIONS = [
+  {k:"open3", n:"Öffne 3 Packs", ev:"pack", goal:3, r:3000},
+  {k:"open6", n:"Öffne 6 Packs", ev:"pack", goal:6, r:6000},
+  {k:"new3", n:"Finde 3 neue Spieler fürs Album", ev:"newP", goal:3, r:4000},
+  {k:"new6", n:"Finde 6 neue Spieler fürs Album", ev:"newP", goal:6, r:7000},
+  {k:"glanz", n:"Ziehe 2 Karten in Glanz oder besser", ev:"glanz", goal:2, r:3000},
+  {k:"num", n:"Ziehe eine Numbered-Karte oder besser", ev:"num", goal:1, r:6000},
+  {k:"fav", n:"Ziehe 2 Spieler deines Lieblingsteams", ev:"fav", goal:2, r:4000},
+  {k:"dup", n:"Tausche 5 Doppelte gegen Chips", ev:"dup", goal:5, r:2500},
+  {k:"big", n:"Öffne ein Pack ab 12.000 Taler", ev:"bigpack", goal:1, r:4000},
+  {k:"val", n:"Ziehe Karten im Wert von 10.000 Taler", ev:"val", goal:10000, r:5000}
 ];
-const WHEEL = [
-  {n:"6.000 Taler", m:6000, c:"#c8202b"}, {n:"Gold-Pack", pack:"gold", c:"#d4a63a"}, {n:"15.000 Taler", m:15000, c:"#1d7a3a"},
-  {n:"Pro-Pack", pack:"pro", c:"#24427f"}, {n:"30.000 Taler", m:30000, c:"#c8202b"}, {n:"Prime-Pack", pack:"prime", c:"#5b2aa0"},
-  {n:"Auto-Karte", card:"a", c:"#7a4a26"}, {n:"Team-Pack", pack:"team", c:"#1d7a3a"}
+const MISSION_BONUS = "pro";   // alle 3 geschafft
+
+/* ---------- Adventskalender: jedes Türchen ein Geschenk ---------- */
+const DOORS = [null,
+  {ico:"🎄", pk:{xmas:1}}, {ico:"🪙", tal:10000}, {ico:"🏈", pk:{std:2}}, {ico:"💪", pk:{pro:1}}, {ico:"🎄", pk:{xmas:1}},
+  {ico:"🥾", n:"Nikolaus", pk:{xmas:2}, tal:10000}, {ico:"🏆", pk:{gold:1}}, {ico:"🪙", tal:15000}, {ico:"🎄", pk:{xmas:1}},
+  {ico:"❤️", pk:{team:1}}, {ico:"💪", pk:{pro:2}}, {ico:"🎄", pk:{xmas:1}}, {ico:"🏆", pk:{gold:1}}, {ico:"🪙", tal:20000},
+  {ico:"🌟", n:"Weihnachts-Star", pk:{xmas:1}, star:"x"}, {ico:"🎯", pk:{off:1}}, {ico:"🛡️", pk:{def:1}}, {ico:"🦌", pk:{xmas:2}},
+  {ico:"💎", pk:{prime:1}}, {ico:"🛷", tal:25000}, {ico:"🎄", pk:{xmas:1}}, {ico:"🏆", pk:{gold:1}}, {ico:"🎁", pk:{prime:1, xmas:1}},
+  {ico:"👑", n:"Heiligabend", pk:{legend:1}, star:"x24"}
+];
+const DOOR_ORDER = [7, 15, 2, 21, 11, 4, 18, 9, 13, 1, 23, 6, 16, 10, 3, 20, 12, 24, 8, 17, 5, 22, 14, 19];
+
+/* ---------- Erfolge (Belohnung kommt sofort) ---------- */
+const ACH = [
+  {k:"p10", n:"Erste Schritte", d:"10 Packs geöffnet", ok:s => s.st.packs >= 10, r:5000},
+  {k:"p50", n:"Pack-Fan", d:"50 Packs geöffnet", ok:s => s.st.packs >= 50, r:15000},
+  {k:"p200", n:"Pack-Profi", d:"200 Packs geöffnet", ok:s => s.st.packs >= 200, r:50000},
+  {k:"p1000", n:"Pack-Legende", d:"1.000 Packs geöffnet", ok:s => s.st.packs >= 1000, r:200000},
+  {k:"a25", n:"Album-Anfang", d:"25 verschiedene Spieler", ok:() => albumCount() >= 25, r:5000},
+  {k:"a100", n:"Dickes Album", d:"100 verschiedene Spieler", ok:() => albumCount() >= 100, r:20000},
+  {k:"a200", n:"Fast alle", d:"200 verschiedene Spieler", ok:() => albumCount() >= 200, r:60000},
+  {k:"a352", n:"Alle 352!", d:"Jeden Spieler der Liga gesammelt", ok:() => albumCount() >= PLAYERS.length, r:300000},
+  {k:"eg", n:"Es glänzt", d:"Erste Glanz-Karte", ok:() => hasEd("g"), r:2000},
+  {k:"en", n:"Mit Nummer", d:"Erste Numbered-Karte", ok:() => hasEd("n"), r:10000},
+  {k:"ea", n:"Autogramm!", d:"Erste Auto-Karte", ok:() => hasEd("a"), r:25000},
+  {k:"ee", n:"Trikot-Stück", d:"Erste Patch-Karte", ok:() => hasEd("e"), r:50000},
+  {k:"er", n:"Auto-Patch", d:"Erste Auto-Patch-Karte", ok:() => hasEd("r"), r:100000},
+  {k:"ei", n:"Einzelstück", d:"Ein 1/1 gezogen", ok:() => hasEd("i"), r:300000},
+  {k:"sp", n:"Besondere Nummer", d:"Eine Karte mit Seriennummer 1 oder der letzten Nummer", ok:() => Object.keys(S.cards).some(specialSerial), r:20000},
+  {k:"v50", n:"Kleiner Schatz", d:"Sammlungswert 50.000", ok:() => collValue() >= 5e4, r:5000},
+  {k:"v250", n:"Wertvolle Sammlung", d:"Sammlungswert 250.000", ok:() => collValue() >= 2.5e5, r:20000},
+  {k:"v1m", n:"Millionär", d:"Sammlungswert 1 Million", ok:() => collValue() >= 1e6, r:60000},
+  {k:"v5m", n:"Schatzkammer", d:"Sammlungswert 5 Millionen", ok:() => collValue() >= 5e6, r:200000},
+  {k:"b1", n:"Erstes Set", d:"Ein Team in Bronze komplett", ok:() => setCount("b") >= 1, r:10000},
+  {k:"b8", n:"Eine ganze Division", d:"8 Teams in Bronze", ok:() => setCount("b") >= 8, r:40000},
+  {k:"b32", n:"Die ganze Liga", d:"Alle 32 Teams in Bronze", ok:() => setCount("b") >= 32, r:250000},
+  {k:"s1", n:"Silber-Glanz", d:"Ein Team in Silber komplett", ok:() => setCount("s") >= 1, r:40000},
+  {k:"g1", n:"Goldene Seite", d:"Ein Team in Gold komplett", ok:() => setCount("g") >= 1, r:150000},
+  {k:"d1", n:"Diamant", d:"Ein Team in Diamant komplett", ok:() => setCount("d") >= 1, r:500000},
+  {k:"rb", n:"Regenbogen", d:"Ein Spieler in allen 6 Editionen (Basis bis Auto-Patch)", ok:() => PLAYERS.some((p, i) => rainbowOf(i) === RAINBOW.length), r:250000},
+  {k:"l10", n:"Sammler", d:"Sammler-Level 10", ok:s => s.lvl >= 10, r:20000},
+  {k:"l25", n:"Profi", d:"Sammler-Level 25", ok:s => s.lvl >= 25, r:60000},
+  {k:"l50", n:"Meister", d:"Sammler-Level 50", ok:s => s.lvl >= 50, r:200000},
+  {k:"st7", n:"Eine Woche dabei", d:"7 Tage am Stück das Tagesgeschenk geholt", ok:s => s.gift.best >= 7, r:15000},
+  {k:"st30", n:"Treuer Sammler", d:"30 Tage am Stück", ok:s => s.gift.best >= 30, r:60000}
 ];

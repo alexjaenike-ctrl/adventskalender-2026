@@ -1,7 +1,7 @@
 {
-  "name": "Dynasty 26 – Dein NFL-Team",
-  "short_name": "Dynasty 26",
-  "description": "Football-Spiel für nebenbei: Team übernehmen, Packs öffnen, Spielzüge ansagen – gegen eine lernende KI. Mit Adventskalender.",
+  "name": "Touchdown-Album – NFL-Karten sammeln",
+  "short_name": "TD-Album",
+  "description": "NFL-Sammelalbum: Packs öffnen, alle Spieler sammeln, Team-Sets komplett machen. Mit Adventskalender.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

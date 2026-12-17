@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Dynasty 26</title>
+<meta name="description" content="Football-Spiel für nebenbei: Lieblingsteam übernehmen, Spieler aus Packs ziehen, Spielzüge ansagen – gegen eine KI, die mitlernt. Mit Adventskalender.">
+<meta name="theme-color" content="#0a1226">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dynasty 26">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div id="tbadge"></div>
+    <div class="tinfo"><b id="rec"></b><small id="sea"></small></div>
+    <div class="coins">🪙 <b id="taler">0</b></div>
+    <button class="menub" data-act="menu" aria-label="Menü">☰</button>
+  </header>
+  <main id="view"></main>
+  <nav id="nav">
+    <button class="tab on" data-tab="home">🏈<span>Saison</span><b class="bd"></b></button>
+    <button class="tab" data-tab="packs">🎁<span>Packs</span><b class="bd"></b></button>
+    <button class="tab" data-tab="team">👥<span>Team</span><b class="bd"></b></button>
+    <button class="tab" data-tab="album">📒<span>Album</span><b class="bd"></b></button>
+    <button class="tab" data-tab="cal">🎄<span>Kalender</span><b class="bd"></b></button>
+  </nav>
+</div>
+<div id="toasts"></div>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

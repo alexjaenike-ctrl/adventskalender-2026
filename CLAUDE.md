@@ -2,7 +2,8 @@
 
 Dieses Repository enthält mehrere Handyspiele als Web-Apps (GitHub Pages, Branch `main`, Wurzelordner):
 
-- **Wurzelordner** (`index.html`, `engine.js`, `ui.js` …): „Dynasty 26“ (Football-Spiel, nicht anfassen, außer der Nutzer bittet darum)
+- **Wurzelordner** (`index.html`, `data.js`, `engine.js`, `ui.js` …): „Touchdown-Album“ (reines NFL-Kartensammelspiel: Packs, Album mit 352 Spielern, Team-Sets Bronze/Silber/Gold/Diamant, Editionen mit Seriennummern, Chips für Doppelte, Glücksbalken, Level, Tagesaufgaben, Adventskalender). Nicht anfassen, außer der Nutzer bittet darum. Spielstand `touchdown-album-v1`, übernimmt beim ersten Start einmalig den alten Dynasty-Spielstand.
+- **`dynasty/`**: Archiv des alten Football-Spiels „Dynasty 26“ (eigener Service Worker, Spielstand `dynasty26-v1`). Nur auf Wunsch ändern.
 - **`revier-src/`**: Quellcode von **Revier** (TypeScript + Vite + Canvas)
 - **`revier/`**: fertig gebaute Version von Revier. Wird von `npm run build` erzeugt, **nie von Hand bearbeiten**
 

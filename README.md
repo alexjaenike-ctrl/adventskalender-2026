@@ -1,22 +1,23 @@
-# Dynasty 26 – Dein NFL-Team
+# Touchdown-Album – NFL-Karten sammeln
 
-Ein Football-Spiel für nebenbei, als Handy-App (PWA). Du übernimmst dein Lieblingsteam (zuerst angeboten: die Kansas City Chiefs), ziehst Spieler aus Packs und sagst in jedem Spiel die Spielzüge selbst an, bis zum Super Bowl.
+Ein reines Sammelspiel als Handy-App (PWA): Packs öffnen, Karten einkleben, Sets komplett machen. Ohne Minispiele und ohne Football-Matches. Zuerst angeboten wird dein Lieblingsteam (die Kansas City Chiefs).
 
-- **Packs öffnen:** Alle 4 Stunden gibt es ein Gratis-Pack (bis zu 2 gespeichert). Im Shop gibt es 12 Packs von 2.500 bis 1 Million Taler. Je teurer das Pack, desto besser die Editionen (Gold-Pack: 1× Numbered garantiert, Auto-Pack: 1× Autogramm, Patch-Pack: Auto und Patch, 1/1-Pack: drei Einzelstücke). Jedes Pack zeigt Ø-Rating, Garantien und Chancen.
-- **Karten-Editionen wie im Sammelkarten-Laden:** Basis (schwach), Glanz, **Numbered** (Seriennummer /99), **Auto** (Unterschrift, /49), **Patch** (Trikot-Stück, /25), **Auto-Patch** (/10) und das **1/1** (Einzelstück). Das Rating richtet sich nach der echten Klasse des Spielers plus Edition: Ein Basis-Mahomes ist rund 85, sein 1/1 über 100. Gute Karten sind selten: Im Gratis-Pack gibt es nur in etwa 5 % der Fälle eine Karte über 10.000.
-- **Wert-Grenzen:** Jeder Spieler hat einen Wert, der mit dem Rating steil steigt (85 ≈ 10.000, 96 ≈ 100.000, 102 ≈ 1 Million). Ab 10.000, 50.000, 100.000 und 1 Million werden Packs, Karten und das Aufdecken immer spektakulärer: Glanz, Walkout, goldene Strahlen und zuletzt Countdown, Regenbogen und Feuerwerk.
-- **Nur teure Karten:** Beim Öffnen werden nur Karten ab 10.000 einzeln aufgedeckt. Die günstigen stehen zusammengefasst in der Übersicht. Auch unter Team sind zunächst nur die teuren Karten zu sehen.
-- **Scout-Angebote und Verkauf:** Täglich 5 Spieler zum Direktkauf (doppelter Wert). Überzählige Spieler lassen sich verkaufen (8 % des Werts).
-- **Team:** 11 Positionen. Spieler deines Lieblingsteams bekommen Team-Chemie (+2).
-- **Spiel:** 5 Spielzüge gegen 4 Abwehr-Formationen. Die Gegner-KI merkt sich, was du in welcher Lage spielst. Wer berechenbar ist, wird durchschaut. Field Goals schießt du selbst als Timing-Minispiel.
-- **📺 Liga-TV (zum Nebenbei-Laufenlassen):** Die Saison spielt sich live von selbst, mit Spielfeld, Siegchance, Statistik und einem Laufband mit den Ergebnissen der anderen Spiele und der Tabelle. Du stellst Tempo (1× bis 8× oder sofort), Spielstil (ausgewogen, offensiv, sicher) und Autopilot ein. Auf Wunsch öffnen sich Gratis-Packs und neue Saisons von selbst. Mit „🎮 Selbst“ übernimmst du jederzeit. Der Bildschirm bleibt dabei an. Legst du das Handy weg, läuft die Liga weiter (ein Spiel alle 10 Minuten, höchstens 20) und du bekommst danach eine Zusammenfassung. Liga-TV gibt 80 % der Taler, schnelles Simulieren 60 %.
-- **🏛️ Dynastie-Simulation:** Lässt die Saison und danach 1, 3, 5 oder 10 weitere Saisons im Zeitraffer durchlaufen: jedes Spiel, Playoffs, Super-Bowl-Feiern und eine Zeitleiste aller Saisons. Auf Wunsch steckt der Trainer zwischen den Saisons die Hälfte der Taler in Packs und stellt die beste Aufstellung auf. Am Ende gibt es eine Bilanz mit Titeln, Stärke-Diagramm (dein Team gegen den Liga-Schnitt) und den besten neuen Karten. In der Simulation gibt es 30 % der Taler. Alle Saisons landen in der **📜 Vereinsgeschichte**. Die Liga wird jedes Jahr etwas stärker, aber nicht endlos.
-- **NOVA:** Eine KI-Rivalin übernimmt das stärkste Team deiner Division. Sie öffnet selbst Packs, wird stärker und liest dich schneller.
-- **Saison:** 14 Spiele, Tabelle, Playoffs mit 7 Teams je Conference und der Super Bowl. Danach folgt eine neue, schwerere Saison.
-- **Album:** 32 Teams × 11 Spieler mit Belohnungen für komplette Teams.
-- **Adventskalender:** 24 Türchen mit Packs, Talern und Minispielen (Field-Goal-Challenge, Quiz, Zielwurf, Glücksrad, Scout-Wahl, Wunschzettel). Dazu gibt es Weihnachts-Trikots, Schnee, Fan-Choreo, Feuerwerk und KI-Spionage.
+- **📒 Album:** 32 Teams × 11 Spieler = 352 Plätze. Jede neue Karte klebt sich von selbst ein. Leere Plätze zeigen, wer noch fehlt.
+- **🥉🥈🥇💎 Team-Sets in 4 Stufen:** Bronze (alle 11 Spieler), Silber (alle in Glanz oder besser), Gold (alle Numbered oder besser), Diamant (alle mit Autogramm oder besser). Jede Stufe bringt Taler und ab Silber ein Pack. Das Lieblingsteam zahlt mehr.
+- **✨ Editionen:** Basis, Glanz, Numbered (/99), Weihnachten (/24), Auto (/49), Patch (/25), Auto-Patch (/10) und das Einzelstück 1/1. Jede nummerierte Karte hat eine eigene Seriennummer. Die Nummer 1 und die letzte Nummer sind besonders (+50 % Wert).
+- **🌈 Regenbogen:** Ein Spieler in allen 6 Editionen von Basis bis Auto-Patch.
+- **🎁 Packs:** Alle 3 Stunden ein Gratis-Pack (bis zu 3 gespeichert). Dazu Tagesgeschenk mit Serie, 3 Tagesaufgaben (alle geschafft: Pro-Pack) und Level-Belohnungen. Im Shop gibt es 12 Packs von 2.500 Taler bis 1 Million. Je teurer, desto besser. Ab 10.000, 50.000, 100.000 und 1 Million Wert wird das Aufdecken immer spektakulärer (Walkout, Strahlen, Countdown, Feuerwerk).
+- **🍀 Glücksbalken:** Jedes Pack ohne Autogramm füllt ihn. Ist er voll, ist im nächsten Pack ein Autogramm oder besser garantiert.
+- **🎟️ Sammler-Chips:** Doppelte Basis- und Glanz-Karten werden zu Chips. Damit holt man gezielt fehlende Basis- oder Glanz-Karten. So bleibt kein Album ewig unvollständig.
+- **⭐ Sammler-Level:** Jede Karte bringt XP (neue Spieler und seltene Editionen am meisten). Jedes Level bringt Taler, alle 5 Level ein Pack. Titel von „Rookie-Sammler“ bis „Hall of Famer“.
+- **🃏 Sammlung:** Alle Karten mit Filtern (Wert, Edition, Team, Doppelte, heute neu). Karten-Detail mit 3D-Neigung, Seriennummern, Vitrine (6 Lieblingskarten auf dem Startbildschirm), Tauschen und Verkaufen.
+- **🤝 Händler:** Täglich 5 Karten, vor allem Spieler, die im Album noch fehlen.
+- **🏅 Ziele:** 31 Erfolge, Statistik, Sammlungswert mit Meilensteinen.
+- **🎄 Adventskalender:** 24 Türchen mit Weihnachts-Packs, Talern und einem Weihnachts-Star deines Teams. Verpasste Türchen gehen bis 6. Januar.
 
-Fan-Projekt ohne offizielle Logos. Spielerstärken, Editionen und NOVA sind erfunden. Es gibt kein echtes Geld und keine Käufe.
+Wer vorher **Dynasty 26** gespielt hat: Karten, Taler und Packs werden beim ersten Start automatisch übernommen. Das alte Football-Spiel liegt weiter unter [`dynasty/`](dynasty/) (Link im Menü ☰).
+
+Fan-Projekt ohne offizielle Logos. Spielerstärken, Werte und Editionen sind erfunden. Es gibt kein echtes Geld und keine Käufe.
 
 **Installieren:** Seite auf dem Handy öffnen →
 - iPhone (Safari): Teilen → „Zum Home-Bildschirm“
@@ -24,4 +25,4 @@ Fan-Projekt ohne offizielle Logos. Spielerstärken, Editionen und NOVA sind erfu
 
 Läuft nach dem ersten Öffnen auch offline. Der Spielstand wird nur auf dem eigenen Gerät gespeichert (Sichern und Laden über das Menü).
 
-Dateien: `index.html`, `style.css`, `data.js` (Teams, Spieler, Packs, Kalender), `engine.js` (Spiellogik, KI, Saison), `ui.js` (Oberfläche), `sw.js` (Offline-Cache).
+Dateien: `index.html`, `style.css`, `data.js` (Teams, Spieler, Editionen, Packs, Sets, Aufgaben, Kalender, Erfolge), `engine.js` (Sammel-Logik ohne Grafik), `ui.js` (Oberfläche), `sw.js` (Offline-Cache).
