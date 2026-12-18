@@ -1,4 +1,4 @@
-/* Touchdown-Album – Sammeldaten. Teams und Spieler nach Kader-Stand 2026; Ratings, Werte und Editionen sind erfunden. */
+/* Touchdown-Album – Teams, Produkte, Boxen, Werte, Belohnungen. Die echten Checklisten stehen in sets26.js. */
 "use strict";
 const TEAMS_RAW = [
   ["BUF","Buffalo Bills","AFC East","#00338D","#C60C30","Josh Allen|QB|5;James Cook|RB|4;DJ Moore|WR|4;Khalil Shakir|WR|3;Dalton Kincaid|TE|3;Dion Dawkins|OT|3;Ed Oliver|DT|3;Greg Rousseau|EDGE|3;Terrel Bernard|LB|3;Christian Benford|CB|3;Amani Hooker|S|2"],
@@ -36,8 +36,6 @@ const TEAMS_RAW = [
 ];
 const SLOT_POS = {QB:"QB", RB:"RB", WR:"WR", TE:"TE", OT:"OL", OL:"OL", DT:"DL", EDGE:"DL", LB:"LB", CB:"CB", S:"S", K:"K"};
 const hashN = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
-// Basis-Rating nach echter Klasse des Spielers (1 = Ergänzungsspieler … 5 = Superstar).
-// Basis-Karten sind bewusst schwach: Die richtig guten Karten sind die seltenen Sonder-Editionen.
 const TIER_OVR = [0, 50, 58, 66, 74, 82];
 const TEAMS = TEAMS_RAW.map(r => {
   const name = r[1];
@@ -45,204 +43,129 @@ const TEAMS = TEAMS_RAW.map(r => {
     pl:r[5].split(";").map(x => { const a = x.split("|"); return {n:a[0], p:a[1], t:+a[2]}; })};
 });
 const TEAM = {}; TEAMS.forEach(t => { TEAM[t.k] = t; });
-const PLAYERS = [];
-TEAMS.forEach(t => t.pl.forEach(p => PLAYERS.push({t:t.k, n:p.n, p:p.p, sl:SLOT_POS[p.p], ti:p.t, ovr:TIER_OVR[p.t] + hashN(p.n) % 4})));
+// Spielerliste der Vorversion (nur noch für die Übernahme alter Spielstände)
+const OLD_PL = [];
+TEAMS.forEach(t => t.pl.forEach(p => OLD_PL.push({t:t.k, n:p.n, p:p.p, sl:SLOT_POS[p.p], ti:p.t, ovr:TIER_OVR[p.t] + hashN(p.n) % 4})));
 const lastName = n => n.replace(/ (Jr\.|Sr\.|II|III|IV)$/, "").split(" ").slice(1).join(" ") || n;
 
 /* ===================================================================
-   Sammel-Serien nach dem Vorbild echter Sammelkarten-Jahrgänge
-   (Aufbau, Pack-Inhalte, Box-Arten, Quoten und Preise angelehnt an echte
-   NFL-Kartenserien 2026, aber mit eigenen Namen)
+   Produkte nach dem Vorbild der echten NFL-Kartenserien 2026, mit eigenen Namen.
+   Checklisten, Parallels und Quoten stehen in sets26.js (aus den
+   veröffentlichten Checklisten übernommen, Quoten = "1 in X Packs").
    =================================================================== */
-const SERIES = {
-  s:{n:"Serie 26", ico:"📘", c1:"#0b3d91", c2:"#e9eef8", d:"Die klassische Jahres-Serie auf Papier: viele Karten pro Pack, Regenbogenfolie, nummerierte Farben, Trikot-Karten und Autogramme. Ideal, um das Album zu füllen."},
-  c:{n:"Chrom 26", ico:"💿", c1:"#3a3f4a", c2:"#c8d3e6", d:"Glänzende Chrom-Karten mit der großen Prisma-Farbleiter von Aqua /199 bis zum Super-Einzelstück 1/1. Wenige Karten pro Pack, dafür die begehrtesten Parallels, Autogramme und Case-Hits."},
-  e:{n:"Edel 26", ico:"💼", c1:"#1a1208", c2:"#ffd25e", d:"Luxus-Serie: Jede Box enthält genau eine Karte – ein Patch-Autogramm eines Stars, höchstens 10 Stück weltweit."},
-  x:{n:"Holiday 26", ico:"🎄", c1:"#0e5130", c2:"#c8202b", d:"Die Weihnachts-Serie: Serie-26-Karten im Winterlook und die seltene Schneeflocken-Parallel /24."}
+const PROD = {
+  f:{n:"Serie 26", ico:"📘", c1:"#0b3d91", c2:"#e9eef8", d:"Die große Jahres-Serie auf Papier: 400 Basiskarten (300 Stars, 100 Rookies), Regenbogenfolie, nummerierte Farben, über 20 Inserts, Relics und Autogramme. Hobby- und Jumbo-Boxen mit Silberpack."},
+  c:{n:"Chrom 26", ico:"💿", c1:"#3a3f4a", c2:"#c8d3e6", d:"Die Chrom-Serie: 400 glänzende Karten und die berühmte Refraktor-Leiter von Gelb /275 bis Superfraktor 1/1. Wenige Karten pro Pack, dafür die begehrtesten Rookie-Autogramme und Case-Hits."},
+  h:{n:"Holiday 26", ico:"🎄", c1:"#0e5130", c2:"#c8202b", d:"Die Weihnachts-Serie: 200 Karten im Winterlook, Glitzer- und Lichterketten-Parallels, Hidden Elf, Chrom-Karten und Autogramme."}
 };
+const P_ORDER = ["f", "c", "h"];
+const GRP = {base:"Basis", var:"Varianten", ins:"Inserts", auto:"Autogramme", ar:"Auto-Relics", rel:"Relics"};
+const GRP_ORDER = ["base", "var", "ins", "rel", "auto", "ar"];
+// Checklisten entpacken: SETS.f[3].cards[12] = {no:"12", pid, t (Team-Nr., -1 = mehrere), rc}
+const SETS = {};
+for (const p in SETS_RAW) SETS[p] = SETS_RAW[p].map((s, si) => ({p, si, n:s.n, g:s.g, run:s.run, o:s.o, fill:s.fill, v:s.v,
+  par:s.par.map(a => ({n:a[0], run:a[1], o:a[2], pm:a[3]})),
+  cards:s.c.split(";").map(x => { const a = x.split(","); return {no:a[0], pid:+a[1], t:+a[2], rc:+a[3]}; })}));
+const secName = s => s.n === "Base" ? "Basis-Set" : s.n.replace(/^Base Rookies$/, "Basis Rookies").replace(/^Base /, "").replace(/ Checklist$/, "");
+const verName = (s, vi) => vi ? s.par[vi - 1].n : "Basis";
+const verRun = (s, vi) => vi ? s.par[vi - 1].run : s.run;
+const isHit = s => s.g === "auto" || s.g === "ar" || s.g === "rel";
+const isAuto = s => s.g === "auto" || s.g === "ar";
+// Kann man diese Version aus Packs ziehen? (Basis nur, wenn der Abschnitt eine Quote hat oder Füllkarten liefert)
+const verObtainable = (s, vi) => vi ? true : !!(Object.keys(s.o).length || s.fill.length);
+const versions = s => [0].concat(s.par.map((x, i) => i + 1)).filter(vi => verObtainable(s, vi));
 
-/* Varianten einer Spielerkarte.
-   set = Serie, kind = base (Basis), par (Parallel), ins (Insert), hit (Autogramm/Trikot)
-   run = Auflage (Seriennummer x/run), mult = Wert × Basiswert des Spielers, o = Seltenheits-Rang 0–6,
-   sty = Kartenlook, col = Farbe der Parallel */
-const ED = {
-  // ---- Serie 26 (Papier) ----
-  s:  {n:"Basis", set:"s", kind:"base", mult:1, o:0, sty:"b"},
-  sr: {n:"Regenbogenfolie", set:"s", kind:"par", mult:4, o:1, sty:"rf"},
-  sg: {n:"Grün", set:"s", kind:"par", run:99, mult:30, o:2, sty:"num", col:"#3fd47a"},
-  so: {n:"Gold", set:"s", kind:"par", run:50, mult:50, o:2, sty:"num", col:"#ffd25e"},
-  sor:{n:"Orange", set:"s", kind:"par", run:25, mult:100, o:3, sty:"num", col:"#ff8a3d"},
-  sb: {n:"Schwarz", set:"s", kind:"par", run:10, mult:250, o:4, sty:"num", col:"#111111"},
-  sd: {n:"Rot", set:"s", kind:"par", run:5, mult:500, o:5, sty:"num", col:"#ff2a3d"},
-  sp: {n:"Druckplatte", set:"s", kind:"par", run:1, mult:2000, o:6, sty:"plate"},
-  si: {n:"Stars der Liga", set:"s", kind:"ins", mult:3, o:1, sty:"ins", ins:"si"},
-  sj: {n:"Trikot-Karte", set:"s", kind:"hit", mult:50, o:2, sty:"e", relic:1},
-  sa: {n:"Autogramm", set:"s", kind:"hit", mult:150, o:3, sty:"a", auto:1},
-  sja:{n:"Trikot-Auto", set:"s", kind:"hit", run:25, mult:600, o:4, sty:"r", auto:1, relic:1},
-  // ---- Chrom 26 ----
-  c:  {n:"Chrom", set:"c", kind:"base", mult:2, o:0, sty:"cb"},
-  cp: {n:"Prisma", set:"c", kind:"par", mult:6, o:1, sty:"g"},
-  caq:{n:"Aqua", set:"c", kind:"par", run:199, mult:16, o:2, sty:"cn", col:"#3fe0e0"},
-  cbl:{n:"Blau", set:"c", kind:"par", run:150, mult:22, o:2, sty:"cn", col:"#4da3ff"},
-  cgr:{n:"Grün", set:"c", kind:"par", run:99, mult:35, o:2, sty:"cn", col:"#3fd47a"},
-  cli:{n:"Lila", set:"c", kind:"par", run:75, mult:45, o:2, sty:"cn", col:"#b56bff"},
-  cgo:{n:"Gold", set:"c", kind:"par", run:50, mult:80, o:3, sty:"cn", col:"#ffd25e"},
-  cor:{n:"Orange", set:"c", kind:"par", run:25, mult:180, o:3, sty:"cn", col:"#ff8a3d"},
-  csw:{n:"Schwarz", set:"c", kind:"par", run:10, mult:500, o:4, sty:"cn", col:"#1a1a1a"},
-  crt:{n:"Rot", set:"c", kind:"par", run:5, mult:1200, o:5, sty:"cn", col:"#ff2a3d"},
-  csf:{n:"Super 1/1", set:"c", kind:"par", run:1, mult:8000, o:6, sty:"i"},
-  ci: {n:"Chrom-Kracher", set:"c", kind:"ins", mult:5, o:1, sty:"ins", ins:"ci"},
-  ct: {n:"Titanen", set:"c", kind:"ins", mult:1500, o:5, sty:"tit", ins:"ct"},
-  ca: {n:"Chrom-Auto", set:"c", kind:"hit", mult:400, o:3, sty:"a", auto:1},
-  cag:{n:"Auto Gold", set:"c", kind:"hit", run:50, mult:1200, o:4, sty:"a", auto:1, col:"#ffd25e"},
-  car:{n:"Auto Rot", set:"c", kind:"hit", run:5, mult:4000, o:5, sty:"a", auto:1, col:"#ff2a3d"},
-  cas:{n:"Super-Auto", set:"c", kind:"hit", run:1, mult:20000, o:6, sty:"i", auto:1},
-  // ---- Edel 26 ----
-  ep: {n:"Patch-Auto", set:"e", kind:"hit", run:10, mult:3000, o:5, sty:"r", auto:1, patch:1},
-  ep5:{n:"Patch-Auto Rot", set:"e", kind:"hit", run:5, mult:5000, o:5, sty:"r", auto:1, patch:1, col:"#ff2a3d"},
-  ep1:{n:"Patch-Auto 1/1", set:"e", kind:"hit", run:1, mult:15000, o:6, sty:"i", auto:1, patch:1},
-  // ---- Holiday 26 ----
-  xs: {n:"Schneeflocke", set:"x", kind:"par", run:24, mult:100, o:3, sty:"x"}
+/* Boxen wie im Laden. Preise: Dollar × 100 = Taler (Topps-Preis zum Erscheinen; * = Ladenpreis geschätzt).
+   np = Packs, cnt = Karten pro Pack, f = Format für die Quoten, g = Garantie pro Box, slv = Silberpack obendrauf */
+const BOX = {
+  fpk: {p:"f", f:"hob", n:"Hobby-Pack", ico:"📘", np:1, cnt:12, cost:650, d:"1 Pack aus der Hobby-Box · 12 Karten", c1:"#0b3d91", c2:"#8fb4ff"},
+  ffat:{p:"f", f:"fat", n:"Fat Pack", ico:"🥓", np:1, cnt:36, cost:999, d:"1 dickes Pack · 36 Karten", c1:"#1d4a8a", c2:"#ffd25e", est:1},
+  fhan:{p:"f", f:"han", n:"Hanger-Box", ico:"🪝", np:1, cnt:59, cost:1499, d:"1 Pack · 59 Karten · mit Diamante-Parallels", c1:"#16407a", c2:"#bff3ff"},
+  fblb:{p:"f", f:"blb", n:"Value-Blaster", ico:"🛒", np:6, cnt:12, cost:2499, d:"6 Packs × 12 Karten = 72 Karten · mit Football-Parallels", c1:"#1d4a8a", c2:"#9ec3ff"},
+  fmeg:{p:"f", f:"meg", n:"Mega-Box", ico:"📦", np:12, cnt:15, cost:4999, d:"12 Packs × 15 Karten = 180 Karten · mit Crackle-Parallels", c1:"#14306b", c2:"#6fa8ff"},
+  fhob:{p:"f", f:"hob", n:"Hobby-Box", ico:"🗃️", np:20, cnt:12, slv:1, cost:12999, g:{hit:1}, d:"20 Packs × 12 Karten + 1 Silberpack × 5 = 245 Karten · 1 Autogramm oder Relic garantiert", c1:"#0b2a66", c2:"#ffd25e"},
+  fjum:{p:"f", f:"jum", n:"Jumbo-Box", ico:"🧳", np:10, cnt:40, slv:1, cost:26999, g:{auto:1, relic:1}, d:"10 Packs × 40 Karten + 1 Silberpack × 5 = 405 Karten · 1 Autogramm + 1 Relic garantiert", c1:"#081d4a", c2:"#ffb81c"},
+  team:{p:"f", f:"team", n:"Team-Set", ico:"❤️", np:1, cnt:0, cost:1000, d:"Alle Basiskarten deines Lieblingsteams aus Serie 26", c1:"#8a1020", c2:"#ffb81c", favc:1},
+  chan:{p:"c", f:"han", n:"Hanger-Box", ico:"🪝", np:1, cnt:14, cost:1999, d:"1 Pack × 14 Karten · mit Pulsar-Refraktoren", c1:"#3a3f4a", c2:"#c8d3e6"},
+  cblb:{p:"c", f:"blb", n:"Value-Blaster", ico:"🛒", np:7, cnt:4, cost:3499, d:"7 Packs × 4 Karten = 28 Karten · mit RayWave-Refraktoren", c1:"#2c3340", c2:"#c8d3e6", est:1},
+  cmeg:{p:"c", f:"meg", n:"Mega-Box", ico:"📀", np:6, cnt:7, cost:7999, d:"6 Packs × 7 Karten = 42 Karten · mit X-Fraktoren", c1:"#2c3340", c2:"#9fe6ff"},
+  cbrk:{p:"c", f:"brk", n:"Breaker's Delight", ico:"💠", np:1, cnt:12, cost:59999, g:{auto:2}, d:"1 Pack × 12 Karten · fast nur Refraktoren · 2 Autogramme garantiert", c1:"#1d2230", c2:"#ff9ad5", est:1},
+  chob:{p:"c", f:"hob", n:"Hobby-Box", ico:"💿", np:20, cnt:4, cost:44999, g:{auto:1}, d:"20 Packs × 4 Karten = 80 Karten · 1 Autogramm garantiert", c1:"#1d2230", c2:"#e9f1ff"},
+  cjum:{p:"c", f:"jum", n:"Jumbo-Box", ico:"🧰", np:12, cnt:11, cost:79999, g:{auto:2}, d:"12 Packs × 11 Karten = 132 Karten · 2 Autogramme garantiert", c1:"#111622", c2:"#ffd25e"},
+  hmeg:{p:"h", f:"meg", n:"Mega-Box", ico:"🎄", np:10, cnt:10, cost:2999, d:"10 Packs × 10 Karten = 100 Karten · 2 Rookies pro Pack", c1:"#0e5130", c2:"#c8202b"}
 };
-// Rating-Bonus der Variante (je seltener, desto höher)
-for (const k in ED) ED[k].plus = Math.round(Math.log2(ED[k].mult) * 1.4);
-const ED_ORDER = Object.keys(ED);
-
-// Basiswert eines Spielers (Taler für seine Serie-26-Basiskarte): Stars sind viel mehr wert
-const TIER_VAL = [0, 1, 2, 4, 12, 60];
-PLAYERS.forEach(p => { p.f = Math.round(TIER_VAL[p.ti] * (1 + .15 * (p.ovr - TIER_OVR[p.ti]))); });
-const byOvr = PLAYERS.map((p, i) => i).sort((a, b) => PLAYERS[b].ovr - PLAYERS[a].ovr || PLAYERS[b].f - PLAYERS[a].f);
-// Insert-Serien: wer ist drin?
-const INS_SETS = {
-  si:{n:"Stars der Liga", ico:"⭐", d:"Serie-26-Insert: die 50 besten Spieler", pl:byOvr.slice(0, 50), r:10000},
-  ci:{n:"Chrom-Kracher", ico:"💥", d:"Chrom-26-Insert: alle Superstars (Klasse ★★★★★)", pl:PLAYERS.map((p, i) => i).filter(i => PLAYERS[i].ti === 5), r:25000},
-  ct:{n:"Titanen", ico:"🗿", d:"Case-Hit: die 15 Größten, etwa 1 pro Kiste (12 Hobby-Boxen)", pl:byOvr.slice(0, 15), r:150000}
-};
-// Wer kann welche Variante haben? (Inserts nur ihre Spieler, Edel nur Klasse 3+)
-const ELIG = {};
-for (const v in ED) {
-  const E = ED[v];
-  ELIG[v] = E.ins ? INS_SETS[E.ins].pl : E.set === "e" ? PLAYERS.map((p, i) => i).filter(i => PLAYERS[i].ti >= 3) : null;
-}
-// Gewichte bei der Spielerauswahl: Basis gleichmäßig über die ganze Checkliste, Autogramme eher Stars
-const W_HIT = [0, 1, 1, 1.4, 2, 2.6], W_EDEL = [0, 0, 0, 1, 2.2, 3.5];
-
-/* Pack-Typen: cnt = Karten pro Pack, odds = Chance pro Pack (1/40 = "1:40 Packs").
-   Jeder Treffer ersetzt eine Basiskarte. */
-const PT = {
-  sh: {n:"Serie Hobby-Pack", set:"s", cnt:12, lp:3,
-    odds:{sr:1/2, si:1/2, sg:1/40, so:1/75, sor:1/150, sb:1/380, sd:1/760, sp:1/3000, sj:1/30, sa:1/36, sja:1/900}},
-  sv: {n:"Serie Value-Pack", set:"s", cnt:8, lp:2,
-    odds:{sr:1/5, si:1/3, sg:1/90, so:1/170, sor:1/340, sb:1/850, sd:1/1700, sp:1/8000, sj:1/120, sa:1/200}},
-  sm: {n:"Serie Mega-Pack", set:"s", cnt:15, lp:3,
-    odds:{sr:1/3, si:1/3, sg:1/45, so:1/85, sor:1/170, sb:1/420, sd:1/850, sp:1/4000, sj:1/90, sa:1/140}},
-  sjb:{n:"Serie Jumbo-Pack", set:"s", cnt:40, lp:8,
-    odds:{sr:1.1, si:1.5, sg:1/8, so:1/15, sor:1/30, sb:1/75, sd:1/150, sp:1/600, sj:1/9, sa:1/8, sja:1/150}},
-  ch: {n:"Chrom Hobby-Pack", set:"c", cnt:4, lp:5,
-    odds:{cp:.3, ci:1/4, caq:1/20, cbl:1/25, cgr:1/34, cli:1/45, cgo:1/67, cor:1/135, csw:1/340, crt:1/680, csf:1/4000, ct:1/240, ca:1/22, cag:1/500, car:1/3000, cas:1/15000}},
-  cj: {n:"Chrom Jumbo-Pack", set:"c", cnt:11, lp:12,
-    odds:{cp:.85, ci:.7, caq:1/7, cbl:1/9, cgr:1/12, cli:1/16, cgo:1/24, cor:1/48, csw:1/120, crt:1/240, csf:1/1450, ct:1/90, ca:1/7, cag:1/180, car:1/1100, cas:1/5500}},
-  cm: {n:"Chrom Mega-Pack", set:"c", cnt:5, lp:4,
-    odds:{cp:.6, ci:1/3, caq:1/16, cbl:1/20, cgr:1/28, cli:1/40, cgo:1/60, cor:1/120, csw:1/300, crt:1/600, csf:1/4500, ca:1/50, cag:1/1200}},
-  chg:{n:"Chrom Hanger-Pack", set:"c", cnt:20, lp:6,
-    odds:{cp:1, ci:1, caq:1/8, cbl:1/10, cgr:1/14, cli:1/18, cgo:1/28, cor:1/55, csw:1/140, crt:1/280, csf:1/2500, ca:1/45, cag:1/900}},
-  ed: {n:"Edel-Pack", set:"e", cnt:1, lp:0, fixed:{ep:85, ep5:12, ep1:3}},
-  xh: {n:"Holiday-Pack", set:"s", cnt:8, lp:2,
-    odds:{sr:1/3, si:1/3, xs:1/8, sg:1/60, so:1/110, sor:1/220, sa:1/150}},
-  ts: {n:"Team-Set", set:"s", cnt:11, lp:0, team:1}
-};
-
-/* Boxen und Packs im Laden. Preise wie im echten Laden (Dollar × 100 = Taler).
-   np = Packs pro Box, pt = Pack-Typ, g = Garantien pro Box */
-const PACKS = {
-  spk: {s:"s", n:"Serie Hobby-Pack", ico:"📘", pt:"sh", np:1, cost:600, d:"1 Pack × 12 Karten", c1:"#0b3d91", c2:"#8fb4ff"},
-  sval:{s:"s", n:"Serie Value-Box", ico:"🛒", pt:"sv", np:6, cost:2500, d:"6 Packs × 8 Karten = 48 Karten · aus dem Supermarkt", c1:"#1d4a8a", c2:"#9ec3ff"},
-  smeg:{s:"s", n:"Serie Mega-Box", ico:"📦", pt:"sm", np:12, cost:5000, d:"12 Packs × 15 Karten = 180 Karten · mehr Regenbogenfolie", c1:"#14306b", c2:"#6fa8ff"},
-  shob:{s:"s", n:"Serie Hobby-Box", ico:"🗃️", pt:"sh", np:20, cost:13000, g:{hit:1}, d:"20 Packs × 12 Karten = 240 Karten · 1 Autogramm oder Trikot-Karte garantiert", c1:"#0b2a66", c2:"#ffd25e"},
-  sjum:{s:"s", n:"Serie Jumbo-Box", ico:"🧳", pt:"sjb", np:10, cost:28000, g:{auto:1, relic:1}, d:"10 Packs × 40 Karten = 400 Karten · 1 Autogramm + 1 Trikot-Karte garantiert", c1:"#081d4a", c2:"#ffb81c"},
-  team:{s:"s", n:"Team-Set", ico:"❤️", pt:"ts", np:1, cost:1000, d:"Alle 11 Basiskarten deines Lieblingsteams, eine davon in Regenbogenfolie", c1:"#8a1020", c2:"#ffb81c", favc:1},
-  chan:{s:"c", n:"Chrom Hanger-Box", ico:"🪝", pt:"chg", np:1, cost:2000, d:"1 Pack × 20 Karten · 1 Prisma und 1 Insert im Schnitt", c1:"#3a3f4a", c2:"#c8d3e6"},
-  cmeg:{s:"c", n:"Chrom Mega-Box", ico:"📀", pt:"cm", np:10, cost:8000, g:{num:2}, d:"10 Packs × 5 Karten = 50 Karten · 2 nummerierte Karten garantiert", c1:"#2c3340", c2:"#9fe6ff"},
-  chob:{s:"c", n:"Chrom Hobby-Box", ico:"💿", pt:"ch", np:20, cost:45000, g:{auto:1}, d:"20 Packs × 4 Karten = 80 Karten · 1 Autogramm garantiert", c1:"#1d2230", c2:"#e9f1ff"},
-  cjum:{s:"c", n:"Chrom Jumbo-Box", ico:"🧰", pt:"cj", np:12, cost:80000, g:{auto:2}, d:"12 Packs × 11 Karten = 132 Karten · 2 Autogramme garantiert", c1:"#111622", c2:"#ffd25e"},
-  ccase:{s:"c", n:"Chrom Hobby-Kiste", ico:"🏗️", pt:"ch", np:240, cost:400000, g:{auto:12, ct:1}, d:"12 Hobby-Boxen = 240 Packs · 12 Autogramme + 1 Titanen-Case-Hit garantiert", c1:"#05070c", c2:"#ff9ad5"},
-  edel:{s:"e", n:"Edel-Box", ico:"💼", pt:"ed", np:1, cost:100000, d:"1 Karte: Patch-Autogramm eines Stars, /10, /5 oder 1/1", c1:"#1a1208", c2:"#ffd25e"},
-  xbox:{s:"x", n:"Holiday-Box", ico:"🎄", pt:"xh", np:6, cost:4000, g:{xs:1}, d:"6 Packs × 8 Karten · 1 Schneeflocke /24 garantiert · nur im Dezember", c1:"#0e5130", c2:"#c8202b", season:1}
-};
-const FREE_PK = "spk";   // Gratis-Pack
-
-// Wert-Grenzen: ab 10.000, 50.000, 100.000 und 1 Million werden Karten und Aufdecken immer spektakulärer
-const VT = [10000, 50000, 100000, 1000000];
-const vtier = v => VT.filter(x => v >= x).length;   // 0 … 4
-const VT_NAME = ["unter 10.000", "ab 10.000", "ab 50.000", "ab 100.000", "ab 1 Million"];
-// Wert einer Karte: Basiswert des Spielers × Faktor der Variante
-const varValue = (pi, v) => { const x = PLAYERS[pi].f * ED[v].mult; return x < 1000 ? Math.round(x) : x < 1e5 ? Math.round(x / 10) * 10 : Math.round(x / 1000) * 1000; };
-const SELL_RATE = .25;  // Verkaufen: 25 % des Werts
-const BUY_RATE = 1.5;   // Händler: anderthalbfacher Wert
+const SLV = {n:"Silberpack", cnt:5};   // Bonus-Pack der Hobby- und Jumbo-Box: 1991-Chrom-Karten
+const FMT_N = {hob:"Hobby", jum:"Jumbo", meg:"Mega", blb:"Value-Blaster", han:"Hanger", fat:"Fat Pack", brk:"Breaker's Delight", slv:"Silberpack"};
+const FREE_PK = "fpk";  // Gratis-Pack
 const FREE_PACK_H = 3;  // alle 3 Std. ein Gratis-Pack
 const FREE_MAX = 3;     // höchstens 3 gespeichert
 
-/* ---------- Album: 4 Stufen pro Team ---------- */
-const SET_TIERS = [
-  {k:"b", n:"Bronze", ico:"🥉", d:"alle 11 Spieler, egal welche Karte", ok:v => true, r:1000, rf:5000},
-  {k:"s", n:"Silber", ico:"🥈", d:"alle 11 als Chrom-Karte", ok:v => ED[v].set === "c", r:2000, rf:10000},
-  {k:"g", n:"Gold", ico:"🥇", d:"alle 11 nummeriert (Seriennummer)", ok:v => !!ED[v].run, r:6000, rf:30000, pk:"chan"},
-  {k:"d", n:"Diamant", ico:"💎", d:"alle 11 mit Autogramm", ok:v => !!ED[v].auto, r:20000, rf:80000, pk:"chob"}
-]
-// Basis-Sets: die komplette Checkliste einer Serie in Basis
-const BASE_SETS = {s:{n:"Serie 26 Basis-Set", v:"s", r:10000}, c:{n:"Chrom 26 Basis-Set", v:"c", r:50000}};
-// Regenbogen: ein Spieler in der ganzen Chrom-Farbleiter (ohne 1/1)
-const RAINBOW = ["c", "cp", "caq", "cbl", "cgr", "cli", "cgo", "cor", "csw", "crt"];
+/* ---------- Kartenwerte (Marktwert in Dollar × 100 = Taler) ----------
+   Grundwert je Teilset: v = [normal, Star-Faktor, normal Rookie, Star-Faktor Rookie].
+   Beliebtheit (0–100) aus sets26.js: wie oft der Spieler in Inserts/Autos vorkommt + Hype.
+   Parallels: Faktor pm aus Auflage bzw. Seltenheit. Untergrenzen für nummerierte Karten. */
+const FLOOR = [[1, 75], [5, 25], [10, 15], [25, 8], [50, 5], [99, 3], [199, 1.5], [399, .8], [2026, .4]];
+const VAL = new Map();
+function cardUSD(p, si, ci, vi) {
+  const s = SETS[p][si], c = s.cards[ci], pop = PL[c.pid][1] / 100, rc = c.rc && s.g === "base";
+  let x = rc ? s.v[2] * Math.pow(s.v[3], Math.pow(pop, 1.5)) : s.v[0] * Math.pow(s.v[1], Math.pow(pop, 1.5));
+  if (vi) x *= s.par[vi - 1].pm;
+  const r = verRun(s, vi);
+  if (r) { const f = FLOOR.find(a => r <= a[0]); if (f) x = Math.max(x, f[1] * (isHit(s) ? 2 : 1) * (p === "c" ? 1.5 : 1)); }
+  return x;
+}
+const niceT = x => x < 100 ? Math.max(1, Math.round(x)) : x < 1000 ? Math.round(x / 5) * 5 : x < 1e4 ? Math.round(x / 10) * 10 : x < 1e5 ? Math.round(x / 100) * 100 : Math.round(x / 1000) * 1000;
+const SELL_HI = .8, SELL_LO = .3, SELL_LIM = 1000;  // ab 10 $: 80 % (Gebühren), darunter nur Ramschpreis
+const BUY_RATE = 1.25, BUY_MIN = 100;               // Händler: Wert + 25 %, mindestens 1 $ (Versand)
+// Wert-Grenzen: ab 10 $, 50 $, 200 $ und 1.000 $ wird das Aufdecken immer spektakulärer
+const VT = [1000, 5000, 20000, 100000];
+const vtier = v => VT.filter(x => v >= x).length;   // 0 … 4
 
 /* ---------- Sammler-Level ---------- */
-const XP_CARD = {newP:8, newE:3, dup:0};          // neuer Spieler im Album, neue Variante, doppelt
-const XP_O = [0, 2, 12, 35, 80, 160, 400];        // Bonus je Seltenheits-Rang
-const xpNeed = l => 100 + l * 40;                 // XP von Level l auf l + 1
+const XP_NEW = 3;                                   // neue Karte (noch nicht in der Sammlung)
+const XP_VT = [0, 10, 30, 80, 250];                 // Bonus je Wert-Stufe
+const xpNeed = l => 100 + l * 40;                   // XP von Level l auf l + 1
 const LVL_TITLES = [[1, "Rookie-Sammler"], [5, "Fan"], [10, "Sammler"], [20, "Kenner"], [30, "Experte"], [40, "Profi-Sammler"], [50, "Meister-Sammler"], [75, "Legende"], [100, "Hall of Famer"]];
 const lvlTitle = l => LVL_TITLES.filter(t => l >= t[0]).pop()[1];
 // Belohnung für jedes neue Level, alle 5 Level zusätzlich eine Box
-const lvlReward = l => ({tal:300 + l * 100, pk:l % 5 ? null : l >= 40 ? "chob" : l >= 25 ? "shob" : l >= 10 ? "smeg" : "sval"});
+const lvlReward = l => ({tal:300 + l * 100, pk:l % 5 ? null : l >= 40 ? "fhob" : l >= 25 ? "cmeg" : l >= 10 ? "fmeg" : "fblb"});
+
+/* ---------- Sets: jedes Teilset in jeder Version, Team-Sets, Master-Sets ---------- */
+const SET_R_RATE = .1, SET_R_MIN = 500, SET_R_MAX = 50000;  // Belohnung: 10 % des Set-Werts
+const TEAM_R = 200, TEAM_R_FAV = 2000;
+const MASTER_R = 5000;
 
 /* ---------- Tagesgeschenk (7-Tage-Serie) ---------- */
-const GIFT = [{tal:1500}, {pk:"spk"}, {tal:2500}, {pk:"sval"}, {tal:3500}, {tal:4000}, {pk:"smeg"}];
-
-/* ---------- Sammler-Chips: Doppelte eintauschen, fehlende Basiskarten holen ---------- */
-const CHIPS_O = [1, 3, 10, 30, 60, 120, 0];   // Chips je doppelter Karte nach Seltenheit
-const chipsPer = v => CHIPS_O[ED[v].o];
-const CRAFT_EDS = ["s", "c", "sg"];   // Basis, Chrom und die erste nummerierte Farbe (Grün /99)
-const craftCost = (pi, v) => v === "sg" ? Math.max(200, Math.round(varValue(pi, "sg") * .6)) : Math.max(v === "s" ? 5 : 50, Math.round(PLAYERS[pi].f * (v === "s" ? .3 : 3)));
-
-/* ---------- Glücksbalken: bei 100 % ist im nächsten Pack ein Autogramm garantiert ---------- */
-const LUCK_AUTO = {s:"sa", c:"ca", x:"sa", e:"ep"};
+const GIFT = [{tal:1500}, {pk:"fpk"}, {tal:2500}, {pk:"fblb"}, {tal:3500}, {tal:4000}, {pk:"fmeg"}];
 
 /* ---------- Tagesaufgaben (3 pro Tag) ---------- */
 const MISSIONS = [
   {k:"open3", n:"Öffne 3 Packs", ev:"pack", goal:3, r:1000},
   {k:"open10", n:"Öffne 10 Packs", ev:"pack", goal:10, r:2500},
-  {k:"new5", n:"Finde 5 neue Spieler fürs Album", ev:"newP", goal:5, r:1500},
-  {k:"new15", n:"Finde 15 neue Spieler fürs Album", ev:"newP", goal:15, r:3000},
+  {k:"new20", n:"Finde 20 neue Karten", ev:"newC", goal:20, r:1500},
+  {k:"new60", n:"Finde 60 neue Karten", ev:"newC", goal:60, r:3000},
   {k:"par", n:"Ziehe 3 Parallels oder Inserts", ev:"glanz", goal:3, r:1500},
   {k:"num", n:"Ziehe eine nummerierte Karte", ev:"num", goal:1, r:2500},
-  {k:"fav", n:"Ziehe 3 Spieler deines Lieblingsteams", ev:"fav", goal:3, r:1500},
-  {k:"dup", n:"Tausche 20 Doppelte gegen Chips", ev:"dup", goal:20, r:1250},
-  {k:"box", n:"Öffne eine Box (Value-Box oder größer)", ev:"bigpack", goal:1, r:2000},
-  {k:"val", n:"Ziehe Karten im Wert von 5.000 Taler", ev:"val", goal:5000, r:2000}
+  {k:"fav", n:"Ziehe 3 Karten deines Lieblingsteams", ev:"fav", goal:3, r:1500},
+  {k:"rc", n:"Ziehe 5 Rookie-Karten", ev:"rc", goal:5, r:1250},
+  {k:"box", n:"Öffne eine Box (Value-Blaster oder größer)", ev:"bigpack", goal:1, r:2000},
+  {k:"val", n:"Ziehe Karten im Wert von 2.000 Taler", ev:"val", goal:2000, r:2000}
 ];
-const MISSION_BONUS = "sval";   // alle 3 geschafft
+const MISSION_BONUS = "fblb";   // alle 3 geschafft
 
 /* ---------- Adventskalender: jedes Türchen ein Geschenk ---------- */
 const DOORS = [null,
-  {ico:"🎄", pk:{xbox:1}}, {ico:"🪙", tal:10000}, {ico:"📘", pk:{spk:3}}, {ico:"🛒", pk:{sval:1}}, {ico:"🎄", pk:{xbox:1}},
-  {ico:"🥾", n:"Nikolaus", pk:{xbox:2}, tal:10000}, {ico:"📦", pk:{smeg:1}}, {ico:"🪙", tal:15000}, {ico:"🎄", pk:{xbox:1}},
-  {ico:"❤️", pk:{team:1}}, {ico:"🪝", pk:{chan:2}}, {ico:"🎄", pk:{xbox:1}}, {ico:"📀", pk:{cmeg:1}}, {ico:"🪙", tal:20000},
-  {ico:"🌟", n:"Weihnachts-Star", pk:{xbox:1}, star:"x"}, {ico:"📦", pk:{smeg:1}}, {ico:"🪝", pk:{chan:2}}, {ico:"🦌", pk:{xbox:2}},
-  {ico:"🗃️", pk:{shob:1}}, {ico:"🛷", tal:25000}, {ico:"🎄", pk:{xbox:1}}, {ico:"📀", pk:{cmeg:1}}, {ico:"🎁", pk:{shob:1, xbox:1}},
+  {ico:"🎄", pk:{hmeg:1}}, {ico:"🪙", tal:10000}, {ico:"📘", pk:{fpk:3}}, {ico:"🛒", pk:{fblb:1}}, {ico:"🎄", pk:{hmeg:1}},
+  {ico:"🥾", n:"Nikolaus", pk:{hmeg:2}, tal:10000}, {ico:"📦", pk:{fmeg:1}}, {ico:"🪙", tal:15000}, {ico:"🎄", pk:{hmeg:1}},
+  {ico:"❤️", pk:{fhan:2}}, {ico:"🪝", pk:{chan:2}}, {ico:"🎄", pk:{hmeg:1}}, {ico:"📀", pk:{cmeg:1}}, {ico:"🪙", tal:20000},
+  {ico:"🌟", n:"Weihnachts-Star", pk:{hmeg:1}, star:"x"}, {ico:"📦", pk:{fmeg:1}}, {ico:"🪝", pk:{chan:2}}, {ico:"🦌", pk:{hmeg:2}},
+  {ico:"🗃️", pk:{fhob:1}}, {ico:"🛷", tal:25000}, {ico:"🎄", pk:{hmeg:1}}, {ico:"📀", pk:{cmeg:1}}, {ico:"🎁", pk:{fhob:1, hmeg:1}},
   {ico:"👑", n:"Heiligabend", pk:{chob:1}, star:"x24"}
 ];
 const DOOR_ORDER = [7, 15, 2, 21, 11, 4, 18, 9, 13, 1, 23, 6, 16, 10, 3, 20, 12, 24, 8, 17, 5, 22, 14, 19];
 
 /* ---------- Erfolge (Belohnung kommt sofort) ---------- */
-const hasV = f => Object.keys(S.cards).some(k => f(ED[ced(k)], ced(k)));
+const anyCard = f => Object.keys(S.cards).some(k => f(kinfo(k)));
 const ACH = [
   {k:"p20", n:"Erste Schritte", d:"20 Packs geöffnet", ok:s => s.st.packs >= 20, r:2000},
   {k:"p100", n:"Pack-Fan", d:"100 Packs geöffnet", ok:s => s.st.packs >= 100, r:3000},
@@ -250,32 +173,27 @@ const ACH = [
   {k:"p2000", n:"Pack-Legende", d:"2.000 Packs geöffnet", ok:s => s.st.packs >= 2000, r:15000},
   {k:"b1", n:"Erste Box", d:"Eine Box geöffnet", ok:s => s.st.boxes >= 1, r:2000},
   {k:"b25", n:"Box-Sammler", d:"25 Boxen geöffnet", ok:s => s.st.boxes >= 25, r:10000},
-  {k:"a100", n:"Dickes Album", d:"100 verschiedene Spieler", ok:() => albumCount() >= 100, r:1500},
-  {k:"a250", n:"Fast alle", d:"250 verschiedene Spieler", ok:() => albumCount() >= 250, r:4000},
-  {k:"a352", n:"Alle 352!", d:"Jeden Spieler der Liga gesammelt", ok:() => albumCount() >= PLAYERS.length, r:12500},
-  {k:"bs", n:"Serie komplett", d:"Serie 26 Basis-Set: alle 352 Basiskarten", ok:s => !!s.sets["base:s"], r:10000},
-  {k:"bc", n:"Chrom komplett", d:"Chrom 26 Basis-Set: alle 352 Chrom-Karten", ok:s => !!s.sets["base:c"], r:15000},
-  {k:"ef", n:"Es glänzt", d:"Erste Regenbogenfolie oder Prisma", ok:() => hasV(E => E.sty === "rf" || E.sty === "g"), r:1000},
-  {k:"en", n:"Mit Nummer", d:"Erste nummerierte Karte", ok:() => hasV(E => !!E.run), r:1500},
-  {k:"ej", n:"Trikot-Stück", d:"Erste Trikot-Karte", ok:() => hasV(E => !!E.relic), r:1500},
-  {k:"ea", n:"Autogramm!", d:"Erstes Autogramm", ok:() => hasV(E => !!E.auto), r:3000},
-  {k:"e5", n:"Fast einmalig", d:"Eine Karte mit Auflage 5 oder weniger", ok:() => hasV(E => E.run && E.run <= 5), r:12500},
-  {k:"ep", n:"Edel!", d:"Ein Patch-Autogramm aus Edel 26", ok:() => hasV(E => E.set === "e"), r:5000},
-  {k:"ei", n:"Einzelstück", d:"Eine 1/1 gezogen", ok:() => hasV(E => E.run === 1), r:15000},
-  {k:"ct", n:"Case-Hit!", d:"Eine Titanen-Karte gezogen", ok:() => hasV((E, v) => v === "ct"), r:12500},
+  {k:"c250", n:"Dicker Stapel", d:"250 verschiedene Karten", ok:() => Object.keys(S.cards).length >= 250, r:1500},
+  {k:"c1000", n:"Volle Kisten", d:"1.000 verschiedene Karten", ok:() => Object.keys(S.cards).length >= 1000, r:4000},
+  {k:"c2500", n:"Sammler-Zimmer", d:"2.500 verschiedene Karten", ok:() => Object.keys(S.cards).length >= 2500, r:10000},
+  {k:"bs", n:"Serie komplett", d:"Serie 26 Basis-Set: alle 400 Karten", ok:s => !!s.sets[setId("f", 0, 0)], r:10000},
+  {k:"bc", n:"Chrom komplett", d:"Chrom 26: alle 300 Basis- und 100 Rookie-Karten", ok:s => !!s.sets[setId("c", 0, 0)] && !!s.sets[setId("c", 1, 0)], r:15000},
+  {k:"bh", n:"Frohes Fest", d:"Holiday 26 Basis-Set komplett", ok:s => !!s.sets[setId("h", 0, 0)], r:5000},
+  {k:"ef", n:"Es glänzt", d:"Erste Parallel-Karte", ok:() => anyCard(i => i.vi > 0), r:1000},
+  {k:"en", n:"Mit Nummer", d:"Erste nummerierte Karte", ok:() => anyCard(i => i.run > 0), r:1500},
+  {k:"ej", n:"Trikot-Stück", d:"Erstes Relic", ok:() => anyCard(i => i.s.g === "rel" || i.s.g === "ar"), r:1500},
+  {k:"ea", n:"Autogramm!", d:"Erstes Autogramm", ok:() => anyCard(i => isAuto(i.s)), r:3000},
+  {k:"e5", n:"Fast einmalig", d:"Eine Karte mit Auflage 5 oder weniger", ok:() => anyCard(i => i.run && i.run <= 5), r:12500},
+  {k:"ei", n:"Einzelstück", d:"Eine 1/1 gezogen", ok:() => anyCard(i => i.run === 1), r:15000},
+  {k:"ct", n:"Case-Hit!", d:"Ein Insert, das seltener als 1:2.000 Hobby-Packs ist", ok:() => anyCard(i => caseHit(i)), r:12500},
   {k:"sp", n:"Besondere Nummer", d:"Eine Karte mit Seriennummer 1 oder der letzten Nummer", ok:() => Object.keys(S.cards).some(specialSerial), r:4000},
-  {k:"i1", n:"Insert-Set", d:"Ein Insert-Set komplett", ok:s => Object.keys(s.sets).some(k => k.startsWith("ins:")), r:10000},
+  {k:"i1", n:"Insert-Set", d:"Ein Insert-Set komplett", ok:s => Object.keys(s.sets).some(k => { const i = setInfo(k); return i && i.s.g === "ins"; }), r:5000},
+  {k:"m1", n:"Master-Set", d:"Ein Teilset in allen Versionen komplett", ok:s => Object.keys(s.sets).some(k => k.startsWith("m:")), r:10000},
+  {k:"t1", n:"Erstes Team-Set", d:"Alle Basiskarten eines Teams aus einer Serie", ok:s => Object.keys(s.sets).some(k => k.startsWith("t:")), r:2000},
+  {k:"t32", n:"Die ganze Liga", d:"Alle 32 Team-Sets der Serie 26", ok:s => Object.keys(s.sets).filter(k => k.startsWith("t:f:")).length >= 32, r:10000},
   {k:"v50", n:"Kleiner Schatz", d:"Sammlungswert 50.000", ok:() => collValue() >= 5e4, r:2000},
   {k:"v250", n:"Wertvolle Sammlung", d:"Sammlungswert 250.000", ok:() => collValue() >= 2.5e5, r:4000},
   {k:"v1m", n:"Millionär", d:"Sammlungswert 1 Million", ok:() => collValue() >= 1e6, r:12500},
-  {k:"v5m", n:"Schatzkammer", d:"Sammlungswert 5 Millionen", ok:() => collValue() >= 5e6, r:15000},
-  {k:"t1", n:"Erstes Team-Set", d:"Ein Team in Bronze komplett", ok:() => setCount("b") >= 1, r:2000},
-  {k:"t32", n:"Die ganze Liga", d:"Alle 32 Teams in Bronze", ok:() => setCount("b") >= 32, r:10000},
-  {k:"s1", n:"Chrom-Team", d:"Ein Team in Silber komplett", ok:() => setCount("s") >= 1, r:5000},
-  {k:"g1", n:"Goldene Seite", d:"Ein Team in Gold komplett", ok:() => setCount("g") >= 1, r:7500},
-  {k:"d1", n:"Diamant", d:"Ein Team in Diamant komplett", ok:() => setCount("d") >= 1, r:25000},
-  {k:"rb5", n:"Halber Regenbogen", d:"Ein Spieler in 5 Farben der Chrom-Leiter", ok:() => PLAYERS.some((p, i) => rainbowOf(i) >= 5), r:10000},
-  {k:"rb", n:"Regenbogen", d:"Ein Spieler in der ganzen Chrom-Farbleiter (10 Karten)", ok:() => PLAYERS.some((p, i) => rainbowOf(i) === RAINBOW.length), r:50000},
   {k:"l10", n:"Sammler", d:"Sammler-Level 10", ok:s => s.lvl >= 10, r:2500},
   {k:"l25", n:"Profi", d:"Sammler-Level 25", ok:s => s.lvl >= 25, r:10000},
   {k:"l50", n:"Meister", d:"Sammler-Level 50", ok:s => s.lvl >= 50, r:15000},
